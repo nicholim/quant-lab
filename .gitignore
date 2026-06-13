@@ -52,3 +52,5 @@ data/
 # ---- Playwright MCP / debug screenshots ----
 .playwright-mcp/
 *.png
+AGENTS.md
+IMPROVEMENTS.md
