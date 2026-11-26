@@ -1,6 +1,6 @@
 # Deploying the dashboard
 
-`dashboard.py` is a [Dash](https://dash.plotly.com/) app — a long-running Python
+`dashboard.py` is a [Dash](https://dash.plotly.com/) app, a long-running Python
 web **server** (Flask/WSGI under the hood). That shapes where it can run.
 
 ## ⚠️ Netlify won't work
@@ -54,7 +54,7 @@ So before deploying: **push the engine repo to GitHub** and update that URL.
 
 If your domain's nameservers are managed by **Netlify DNS**, you do **not** change
 nameservers or move the domain. Netlify DNS is just a DNS host and can point a
-record at any service — keep Netlify managing the zone and add one record.
+record at any service. Keep Netlify managing the zone and add one record.
 
 Use a **subdomain** (e.g. `lab.yourdomain.com`); the apex can't be a CNAME and
 presumably stays on its existing Netlify site.
@@ -66,12 +66,12 @@ presumably stays on its existing Netlify site.
 4. Wait for DNS to propagate; the host (Render) auto-issues a TLS cert for the
    subdomain via ACME. **TLS is handled by the app host, not Netlify.**
 
-This is purely additive — your apex, `www`, and other Netlify-pointed records are
+This is purely additive: your apex, `www`, and other Netlify-pointed records are
 untouched, and pointing one subdomain at an external host is fully supported.
 
 > Alternative (not recommended): a Netlify site can proxy a path to the external
 > app with a `200` rewrite in `netlify.toml`/`_redirects`. Dash serves assets from
-> absolute paths, so path-proxying is fiddly — prefer the subdomain above.
+> absolute paths, so path-proxying is fiddly; prefer the subdomain above.
 
 ## Live market data & the OFFLINE flag
 
@@ -86,23 +86,24 @@ on failure. The dashboard catches that and surfaces it as an in-UI error (it doe
 
 The escape hatch is the **`BACKTESTING_OFFLINE`** env var (also the `--offline`
 flag on `main.py`). When set, **both** the dashboard's halves go offline with a
-**single flag** — the backtest (`YFinanceDataHandler`) and the optimizer frontier
+**single flag**: the backtest (`YFinanceDataHandler`) and the optimizer frontier
 (`run_analysis`, whose `AnalysisConfig.offline` the dashboard now drives off the
-same flag) — so the whole page renders from bundled fixtures without touching the
+same flag), so the whole page renders from bundled fixtures without touching the
 network. The dashboard's default tickers (`AAPL, MSFT, JPM, AMZN`) and date range
 are all covered by the bundled fixtures, so an offline **Run** works out of the box.
 
-**Tradeoff / recommendation (mirrors options-pricing):** we deliberately do **not**
-default `BACKTESTING_OFFLINE=1` on Render, so live data shows when egress allows.
-A commented-out `envVars` stub for it exists on the `backtesting-dashboard` service
-in the root `render.yaml`. Because the backtesting layer raises (no per-request
-fixture fallback like the options app has), flip the flag **on** if you want a
-guaranteed-deterministic showcase that never errors on cloud rate limits.
+**On Render the flag is on** (`BACKTESTING_OFFLINE=1` on the `backtesting-dashboard`
+service in the root `render.yaml`). Live yfinance fetches from Render's IPs were
+rate-limited and returned degenerate data, so the hosted demo always runs on the
+bundled fixture. That fixture is real daily prices (Yahoo Finance, split and
+dividend adjusted) for AAPL, MSFT, GOOGL, AMZN, JPM, GS and SPY, 2020 to 2024,
+rebuilt by `scripts/build_sample_fixtures.py` at the repo root. Remove the flag to
+attempt live data once egress is reliable.
 
 ## Notes
 
 - **Data persistence:** the DuckDB cache lives under `data/` (gitignored) and is
-  ephemeral on most hosts — fine, it just re-downloads/recaches on a cold start.
+  ephemeral on most hosts (fine, it just re-downloads/recaches on a cold start).
 - **First request is slow** (downloads prices, optimizes, backtests). The engine
   now caches price downloads (`POE_CACHE_DIR`), so subsequent requests are fast
   until the dyno/container recycles.

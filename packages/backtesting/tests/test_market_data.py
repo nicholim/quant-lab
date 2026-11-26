@@ -1,6 +1,6 @@
 """Tests for the resilient market-data download layer.
 
-All network access is mocked (monkeypatch ``yfinance.download``) — no live
+All network access is mocked (monkeypatch ``yfinance.download``); no live
 network is ever hit. Covers: success, retry-then-success on transient errors,
 exhausting retries, non-transient errors (no retry), empty-frame handling,
 MultiIndex flattening, and the bundled offline fixture path (arg + env flag).

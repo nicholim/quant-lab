@@ -1,7 +1,7 @@
 # Quant Showcase Site
 
 A lightweight static portfolio landing page presenting the five projects in the quant
-workspace. Built with **Vite** (vanilla JS — no framework, no backend) and deployed as a
+workspace. Built with **Vite** (vanilla JS, no framework, no backend) and deployed as a
 static site on **Netlify**. The "Live demo" buttons link out to the runnable apps hosted
 on **Render**.
 
@@ -13,9 +13,9 @@ This is part of the Netlify + Render hybrid deployment topology (see the workspa
 | Project | Live demo |
 |---------|-----------|
 | backtesting-framework | Render (Dash) |
-| market-data-pipeline | Render (worker — no public UI) |
+| market-data-pipeline | Not deployed: background worker, and Render's free plan has no workers |
 | options-pricing-calculator | Render (Streamlit) |
-| order-book-simulator | None — static visualisation only (WASM = future work) |
+| order-book-simulator | None: native library; the masthead shows a real depth snapshot from the engine (WASM = future work) |
 | portfolio-optimization-engine | Render (FastAPI) |
 
 ## Local development
@@ -40,7 +40,7 @@ unfilled demo button with a "demo URL = TODO" pill so it is obvious what is stil
 
 ## Deploy to Netlify
 
-You connect your own Netlify account — these steps assume you have a GitHub repo for this
+You connect your own Netlify account; these steps assume you have a GitHub repo for this
 folder (see below) and a Netlify account.
 
 1. Push this repo to GitHub (e.g. `nicholim/quant-showcase-site`).

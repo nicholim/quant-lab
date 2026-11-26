@@ -24,7 +24,7 @@ interpolates smoothly to strikes that don't trade, and (c) tells you how the
 smile *moves* when the underlying moves, so that hedges (the smile-consistent
 Greeks) are stable.
 
-SABR — **S**tochastic **A**lpha, **B**eta, **R**ho — is the workhorse for this.
+SABR (**S**tochastic **A**lpha, **B**eta, **R**ho) is the workhorse for this.
 It models the forward price $F$ and its own volatility $\alpha$ as two
 correlated diffusions:
 
@@ -40,13 +40,13 @@ each parameter maps onto a feature a trader can see:
 - $\alpha$ (`alpha`, the initial vol level) sets the **at-the-money level** of
   the smile. To first order the ATM Black vol is $\alpha / F^{1-\beta}$.
 - $\beta$ (`beta`, the CEV elasticity, $0 \le \beta \le 1$) sets the
-  **backbone** — how the ATM vol moves as $F$ moves. $\beta = 1$ is lognormal
+  **backbone**: how the ATM vol moves as $F$ moves. $\beta = 1$ is lognormal
   (vol roughly constant in $F$), $\beta = 0$ is normal/Bachelier (vol falls as
   $F$ rises), and $\beta = 0.5$ is the CIR-like square-root regime common in
   rates.
-- $\rho$ (`rho`, the spot/vol correlation, $-1 < \rho < 1$) sets the **skew** —
+- $\rho$ (`rho`, the spot/vol correlation, $-1 < \rho < 1$) sets the **skew**:
   the tilt of the smile. A negative $\rho$ (equities) lifts the downside.
-- $\nu$ (`nu`, the vol-of-vol, $\nu \ge 0$) sets the **curvature / convexity** —
+- $\nu$ (`nu`, the vol-of-vol, $\nu \ge 0$) sets the **curvature / convexity**:
   how pronounced the smile's wings are.
 
 Because of this clean separation, SABR fits FX, rates and equity smiles and is
@@ -117,7 +117,7 @@ to $1$ rather than divided.
 
 In practice $\beta$ is **not** fitted freely. $\beta$ and $\rho$ are nearly
 collinear (both pull on the skew), so the desk convention is to **fix $\beta$**
-by asset class / regime — `fit_sabr_slice` defaults to `beta=0.5` — and
+by asset class / regime (`fit_sabr_slice` defaults to `beta=0.5`) and
 calibrate only the three remaining parameters $(\alpha, \rho, \nu)$ to the
 observed implied vols of one expiry slice. The fit is an ordinary nonlinear
 least-squares problem,
@@ -148,9 +148,9 @@ def fit_sabr_slice(strikes, ivs, F, T, beta=0.5, initial=None, max_nfev=2000) ->
 ```
 
 `sabr_implied_vol` is vectorized over `K` (scalar or array); the other inputs
-are scalars. A short worked example — build parameters, evaluate a smile across
+are scalars. A short worked example (build parameters, evaluate a smile across
 strikes, fit to a market slice, and feed the resulting vol into the Black-76
-pricer:
+pricer):
 
 ```python
 import numpy as np
@@ -220,7 +220,7 @@ Under Black–Scholes dynamics the option value $V(S,t)$ satisfies
 
 The implementation transforms to **log-spot** $x = \ln S$, which turns the
 $S$-dependent coefficients into **constants** (so the discrete operator is the
-same at every node — a uniform tridiagonal system). In $x$ the spatial operator
+same at every node: a uniform tridiagonal system). In $x$ the spatial operator
 is
 
 ```math
@@ -265,7 +265,7 @@ equality on the exercise region. Combined with the PDE this becomes a **linear
 complementarity problem (LCP)**: at each step solve $A v = b$ subject to
 $v \ge g$ (the obstacle $g$ = payoff), with complementarity between the residual
 and the slack. The classical LCP solver for this setting is **Projected
-Successive Over-Relaxation (PSOR)** — see Wilmott, and Brennan & Schwartz (1977)
+Successive Over-Relaxation (PSOR)**. See Wilmott, and Brennan & Schwartz (1977)
 who first applied finite differences to American options.
 
 PSOR is a Gauss–Seidel sweep with two twists, exactly as in `_psor`:
@@ -275,7 +275,7 @@ PSOR is a Gauss–Seidel sweep with two twists, exactly as in `_psor`:
 2. **Over-relaxation** by $\omega > 1$ accelerates convergence:
    $v_i \leftarrow v_i + \omega(\text{gs}_i - v_i)$ (default `omega=1.2`).
 3. **Projection** enforces the obstacle at every update:
-   $v_i \leftarrow \max(\,\cdot\,, g_i)$ — this is what makes the scheme respect
+   $v_i \leftarrow \max(\,\cdot\,, g_i)$; this is what makes the scheme respect
    early exercise rather than solving the plain linear system.
 
 The sweep repeats until the maximum correction falls below `psor_tol`
@@ -297,9 +297,9 @@ def fd_price(S, K, T, r, sigma, option_type="call", q=0.0, american=True,
              omega=1.2, psor_tol=1e-8, psor_max_iter=10_000) -> FDResult
 ```
 
-Worked example, with the two built-in cross-checks the package relies on — the
+Worked example, with the two built-in cross-checks the package relies on (the
 **European limit** against the closed-form `black_scholes_price`, and the
-**American** value against the CRR `BinomialTree`:
+**American** value against the CRR `BinomialTree`):
 
 ```python
 from src.finite_difference import fd_price

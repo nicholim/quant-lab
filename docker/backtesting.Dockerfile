@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Backtesting Dash dashboard — minimal image for the compose demo stack.
+# Backtesting Dash dashboard: minimal image for the compose demo stack.
 # Build context is the repo ROOT: backtesting installs the co-located
 # portfolio-optimization package via `-e ../portfolio-optimization`, so both
 # package dirs must be present at the expected relative path.

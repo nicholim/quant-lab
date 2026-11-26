@@ -37,8 +37,8 @@ class BookUpdate:
     This is the depth analogue of :class:`Trade`. ``bids`` are sorted
     best-first (highest price first) and ``asks`` best-first (lowest price
     first), matching how exchanges deliver a partial-book/depth snapshot. The
-    pipeline consumes these the same way it consumes :class:`Trade`s — cache,
-    publish, and persist — but on a separate path so the trades feed is
+    pipeline consumes these the same way it consumes :class:`Trade`s (cache,
+    publish, and persist) but on a separate path so the trades feed is
     completely unaffected.
     """
 
@@ -67,10 +67,10 @@ class BarFeatures:
     the normalized taker/aggressor side, so the buy/sell split is exact flow
     signing, not a tick-rule approximation):
 
-    * ``buy_volume`` / ``sell_volume`` — base-asset volume by aggressor side.
-    * ``imbalance`` — ``(buy_volume - sell_volume) / total_volume`` in
+    * ``buy_volume`` / ``sell_volume``: base-asset volume by aggressor side.
+    * ``imbalance``: ``(buy_volume - sell_volume) / total_volume`` in
       ``[-1, +1]``; ``0.0`` when total volume is zero.
-    * ``vwap`` — volume-weighted average price; falls back to the bar close
+    * ``vwap``: volume-weighted average price; falls back to the bar close
       when total volume is zero.
     """
 
@@ -143,7 +143,7 @@ class TickNormalizer:
         """Accumulate trades and emit a 1-minute OHLCV bar when the minute rolls over.
 
         A bar is emitted as soon as a trade for a LATER minute arrives, built from
-        every accumulated trade in the (now-closed) earliest minute — even if that
+        every accumulated trade in the (now-closed) earliest minute, even if that
         minute saw only a single trade. The trade that triggered the rollover is
         carried into the next bucket. The final in-progress minute is never closed
         by a later trade (there is none), so call :meth:`flush`/:meth:`flush_all`
@@ -198,7 +198,7 @@ class TickNormalizer:
         """Retrieve (and clear) the features computed for ``symbol``'s last bar.
 
         Returns ``None`` when bar features are disabled (the default) or when
-        no bar has been built for the symbol since the last pop — so callers
+        no bar has been built for the symbol since the last pop, so callers
         can call this unconditionally with zero effect on the default path.
         """
         return self._pending_bar_features.pop(symbol, None)
@@ -226,7 +226,7 @@ class TickNormalizer:
         total = buy_volume + sell_volume
         notional = sum(t.price * t.quantity for t in trades)
         # Zero-volume bars (e.g. dust trades reported with quantity 0) get a
-        # neutral imbalance and fall back to the close for VWAP — never a
+        # neutral imbalance and fall back to the close for VWAP, never a
         # division by zero.
         imbalance = (buy_volume - sell_volume) / total if total > 0 else 0.0
         vwap = notional / bar.volume if bar.volume > 0 else bar.close

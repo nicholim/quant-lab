@@ -38,14 +38,14 @@ from src.vol_surface import fit_svi_surface, svi_smile  # noqa: E402
 # --- page + theme ----------------------------------------------------------
 st.set_page_config(
     page_title="Options Pricing Studio",
-    page_icon="📈",
+    page_icon=":material/show_chart:",
     layout="wide",
     initial_sidebar_state="expanded",
     menu_items={
-        "Get Help": "https://github.com/nicholim/quant",
-        "Report a bug": "https://github.com/nicholim/quant/issues",
+        "Get Help": "https://github.com/nicholim/quant-lab",
+        "Report a bug": "https://github.com/nicholim/quant-lab/issues",
         "About": (
-            "Options Pricing Studio — Black-Scholes, binomial trees, the full "
+            "Options Pricing Studio: Black-Scholes, binomial trees, the full "
             "Greek set, and a solved implied-volatility surface from live "
             "(or bundled offline) option chains."
         ),
@@ -130,10 +130,10 @@ def build_surface_chains(
 
 
 # --- header -----------------------------------------------------------------
-st.title("📈 Options Pricing Studio")
+st.title("Options Pricing Studio")
 st.caption(
     "European & American option pricing, the full Greek set, and a solved "
-    "implied-volatility surface — backed by our own NumPy/SciPy engine."
+    "implied-volatility surface, backed by our own NumPy/SciPy engine."
 )
 
 # --- sidebar: global inputs -------------------------------------------------
@@ -189,12 +189,11 @@ N_steps = st.sidebar.slider(
 
 if force_offline:
     st.info(
-        "🔌 Offline sample mode is ON — live tabs use the bundled sample chain, "
-        "no network calls are made.",
-        icon="🔌",
+        "Offline sample mode is on. The live tabs use the bundled sample chain "
+        "and make no network calls.",
     )
 
-calc_tab, live_tab, surface_tab = st.tabs(["📊 Calculator", "🌐 Live market", "🗺️ IV surface"])
+calc_tab, live_tab, surface_tab = st.tabs(["Calculator", "Live market", "IV surface"])
 
 # --- Calculator tab ---------------------------------------------------------
 with calc_tab:
@@ -225,7 +224,7 @@ with calc_tab:
     )
     if early_exercise > 0.001:
         st.caption(
-            f"Early-exercise premium ≈ {fmt_money(early_exercise)} — the American "
+            f"Early-exercise premium ≈ {fmt_money(early_exercise)}: the American "
             "right to exercise early is worth something here."
         )
 
@@ -240,19 +239,19 @@ with calc_tab:
     g_rho = rho(S, K, T, r, sigma, option_type)
 
     gcols = st.columns(5)
-    gcols[0].metric("Delta", f"{g_delta:.4f}", help="∂Price/∂Spot — directional exposure.")
-    gcols[1].metric("Gamma", f"{g_gamma:.4f}", help="∂Delta/∂Spot — convexity / hedging cost.")
-    gcols[2].metric("Theta", f"{g_theta:.4f}", help="∂Price/∂Time per calendar day — time decay.")
+    gcols[0].metric("Delta", f"{g_delta:.4f}", help="∂Price/∂Spot: directional exposure.")
+    gcols[1].metric("Gamma", f"{g_gamma:.4f}", help="∂Delta/∂Spot: convexity / hedging cost.")
+    gcols[2].metric("Theta", f"{g_theta:.4f}", help="∂Price/∂Time per calendar day: time decay.")
     gcols[3].metric("Vega", f"{g_vega:.4f}", help="∂Price/∂σ per 1% vol move.")
     gcols[4].metric("Rho", f"{g_rho:.4f}", help="∂Price/∂r per 1% rate move.")
 
     with st.expander("What do the Greeks mean?"):
         st.markdown(
-            "- **Delta** — how much the option moves per $1 move in the spot.\n"
-            "- **Gamma** — how fast Delta itself changes; high near the money.\n"
-            "- **Theta** — daily time decay; usually negative for long options.\n"
-            "- **Vega** — sensitivity to a 1-point change in implied volatility.\n"
-            "- **Rho** — sensitivity to a 1-point change in interest rates."
+            "- **Delta**: how much the option moves per $1 move in the spot.\n"
+            "- **Gamma**: how fast Delta itself changes; high near the money.\n"
+            "- **Theta**: daily time decay; usually negative for long options.\n"
+            "- **Vega**: sensitivity to a 1-point change in implied volatility.\n"
+            "- **Rho**: sensitivity to a 1-point change in interest rates."
         )
 
     st.divider()
@@ -291,7 +290,7 @@ with calc_tab:
         iv = implied_volatility(market_price, S, K, T, r, option_type)
         if iv is None:
             st.warning(
-                "No implied volatility could be solved — the price may be below "
+                "No implied volatility could be solved. The price may be below "
                 "intrinsic value or the solver did not converge."
             )
         else:
@@ -302,7 +301,7 @@ with live_tab:
     st.subheader("Price a real option chain")
     st.caption(
         "Chains from yfinance; spot from Finnhub (set `FINNHUB_API_KEY`) with a "
-        "yfinance fallback. If live data is unavailable — or offline mode is on — "
+        "yfinance fallback. If live data is unavailable (or offline mode is on), "
         "the bundled sample chain is used so the demo never breaks."
     )
 
@@ -322,7 +321,6 @@ with live_tab:
         except MarketDataError as exc:
             st.warning(
                 f"Could not list expirations ({exc}). Falling back to the offline sample.",
-                icon="⚠️",
             )
             expiries = list_expirations(live_symbol or "AAPL", offline=True)
             live_offline = True
@@ -341,15 +339,15 @@ with live_tab:
                     offline=live_offline,
                 )
         except MarketDataError as exc:
-            st.warning(f"Live data unavailable ({exc}); using the offline sample.", icon="⚠️")
+            st.warning(f"Live data unavailable ({exc}); using the offline sample.")
             priced = price_chain(live_symbol, live_expiry, live_type, offline=True)
 
         if priced.empty:
-            st.info("That chain came back empty — try another symbol or expiry.")
+            st.info("That chain came back empty. Try another symbol or expiry.")
         else:
             m1, m2, m3 = st.columns(3)
             m1.metric("Spot", fmt_money(priced.attrs.get("spot", float("nan"))))
-            m2.metric("Expiry", str(priced.attrs.get("expiry", "—")))
+            m2.metric("Expiry", str(priced.attrs.get("expiry", "n/a")))
             m3.metric("Time to expiry", f"{priced.attrs.get('T', 0.0):.3f} yr")
             st.caption(f"Risk-free rate r = {DEFAULT_RISK_FREE_RATE:.3%}")
             st.dataframe(priced, width="stretch")
@@ -396,7 +394,7 @@ with surface_tab:
                     expiries = list_expirations(surf_symbol, offline=False)[:max_expiries]
                 effective_offline = False
             except MarketDataError as exc:
-                st.warning(f"Could not list expirations ({exc}); using offline sample.", icon="⚠️")
+                st.warning(f"Could not list expirations ({exc}); using offline sample.")
                 expiries = _offline_surface_expiries()[:max_expiries]
                 effective_offline = True
 
@@ -406,14 +404,14 @@ with surface_tab:
                     surf_symbol, expiries, surf_type, offline=effective_offline
                 )
         except MarketDataError as exc:
-            st.warning(f"Live data unavailable ({exc}); using offline sample.", icon="⚠️")
+            st.warning(f"Live data unavailable ({exc}); using offline sample.")
             expiries = _offline_surface_expiries()[:max_expiries]
             chains, years, spot = build_surface_chains(
                 surf_symbol, expiries, surf_type, offline=True
             )
 
         if not chains:
-            st.info("No usable option data for that symbol/expiries — try another symbol.")
+            st.info("No usable option data for that symbol/expiries. Try another symbol.")
         else:
             st.metric("Spot", fmt_money(spot))
             st.caption(
@@ -444,7 +442,7 @@ with surface_tab:
                 st.markdown("**Per-expiry IV smile with SVI fit (%)**")
                 st.caption(
                     "Points are OUR solved IV; the solid lines are a Gatheral "
-                    "raw-SVI fit per expiry (a smile fit/interpolation — not an "
+                    "raw-SVI fit per expiry (a smile fit/interpolation, not an "
                     "arbitrage-free surface)."
                 )
                 # Fit raw SVI per expiry and overlay the fitted smile on the
@@ -469,7 +467,7 @@ with surface_tab:
                 with st.expander("Solved IV table"):
                     st.dataframe(surface, width="stretch")
 
-    # Vectorized batch pricing — price a whole strike grid in one broadcasted call.
+    # Vectorized batch pricing: price a whole strike grid in one broadcasted call.
     st.divider()
     st.subheader("Vectorized batch pricing")
     st.caption(

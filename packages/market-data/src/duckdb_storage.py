@@ -1,7 +1,7 @@
 """File-based storage backend backed by DuckDB.
 
 This is a drop-in alternative to :class:`~src.storage.TimeSeriesStorage` that
-needs no external database and no network — it writes the same normalized
+needs no external database and no network; it writes the same normalized
 ``trades`` / ``ohlcv`` tables to a local DuckDB file (or an in-memory DB). This
 decouples the demo from TimescaleDB so the pipeline is runnable on free/cloud
 infra (e.g. Render, where the managed Postgres can't host the ``timescaledb``

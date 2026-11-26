@@ -1,11 +1,11 @@
-# Getting started — clone to running in 5 minutes
+# Getting started: clone to running in 5 minutes
 
 This monorepo bundles five quant projects behind one developer experience. Pick
 the path that fits you:
 
-1. **[Local with `make`](#1-local-with-make)** — one shared `.venv`, one command per app.
-2. **[Docker Compose](#2-docker-compose)** — the whole stack, no Python install needed.
-3. **[Dev container / Codespaces](#3-dev-container--codespaces)** — opens ready-to-run.
+1. **[Local with `make`](#1-local-with-make)**: one shared `.venv`, one command per app.
+2. **[Docker Compose](#2-docker-compose)**: the whole stack, no Python install needed.
+3. **[Dev container / Codespaces](#3-dev-container--codespaces)**: opens ready-to-run.
 
 For the big picture (how the projects fit together and where they deploy) see
 [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
@@ -15,7 +15,7 @@ For the big picture (how the projects fit together and where they deploy) see
 ## 1. Local with `make`
 
 Prerequisites: **Python 3.11+**, and (for the C++ order book) **cmake** + a C++17
-compiler. The root `Makefile` is self-documenting — `make` or `make help` lists
+compiler. The root `Makefile` is self-documenting: `make` or `make help` lists
 every target.
 
 ```bash
@@ -44,7 +44,7 @@ Ports are overridable, e.g. `make run-options OPTIONS_PORT=8600`.
 
 > **Note:** `make run-market-data` starts the *daemon* (headless). To **see** the
 > data it captured, launch the read-only Streamlit monitor (see
-> [market-data](#market-data-streamlit-monitor) below).
+> [market-data](#market-data-streamlit-monitor-new-ui) below).
 
 Other useful targets:
 
@@ -61,9 +61,9 @@ make clean         # remove .venv, C++ build dir, and caches
 
 ---
 
-## The four web UIs — what each one does
+## The four web UIs: what each one does
 
-### options-pricing (Streamlit) — `make run-options` → :8501
+### options-pricing (Streamlit): `make run-options` → :8501
 
 ```bash
 make run-options
@@ -77,20 +77,21 @@ IV surface + per-expiry smile + vectorized batch pricing). Falls back to a bundl
 sample chain offline (the "Offline sample" checkbox or `OPTIONS_PRICING_OFFLINE=1`),
 so it never hard-fails without a network.
 
-### backtesting (Dash) — `make run-backtest` → :8050
+### backtesting (Dash): `make run-backtest` → :8050
 
 ```bash
 make run-backtest
 # or:  cd packages/backtesting && python dashboard.py
 ```
 
-Pick tickers / dates / objective in the control panel, click **Run**: it
-optimizes the portfolio (frontier, weights, Monte Carlo VaR/CVaR) then runs a
-walk-forward rebalancing backtest of that objective, showing KPI cards, equity
-curve, drawdown, and beta/alpha. Includes an `hrp` objective and an "Allow short
+It runs the default analysis on load (risk parity on AAPL, MSFT, JPM and AMZN,
+2020 to 2024). Change tickers / dates / objective in the control panel and click
+**Run analysis**: it optimizes the portfolio (frontier, weights, Monte Carlo
+VaR/CVaR) then runs a walk-forward rebalancing backtest of that objective,
+showing out-of-sample KPIs, equity against SPY, drawdown, and beta/alpha. Includes an `hrp` objective and an "Allow short
 selling" checkbox. Surfaces data-fetch failures as in-UI errors (not a 500).
 
-### portfolio-optimization (Streamlit) — *new UI*
+### portfolio-optimization (Streamlit): *new UI*
 
 ```bash
 make run-optimizer-ui
@@ -104,7 +105,7 @@ weights). Works fully offline using the bundled price fixture and degrades
 gracefully (never a raw traceback) when a live fetch fails. The FastAPI demo
 (`make run-optimizer-api`) is the same engine over HTTP.
 
-### market-data (Streamlit monitor) — *new UI*
+### market-data (Streamlit monitor): *new UI*
 
 ```bash
 make run-market-monitor
@@ -114,7 +115,7 @@ make run-market-monitor
 A **read-only** companion to the daemon: it shows the most recent trades, the
 rolled-up 1-minute OHLCV bars, and a price/volume chart for a chosen symbol. It
 reads the same `StorageBackend` the daemon writes (DuckDB by default) via
-`Pipeline.replay()` — it opens no WebSocket. On a fresh/empty store it synthesizes
+`Pipeline.replay()`; it opens no WebSocket. On a fresh/empty store it synthesizes
 a deterministic seeded sample and shows a clear "sample data" banner, so it always
 renders something. Run the daemon (`make run-market-data`) first to populate real
 data, then refresh the monitor.
@@ -123,7 +124,7 @@ data, then refresh the monitor.
 
 ## 2. Docker Compose
 
-No local Python needed — `docker compose` builds and runs the stack. Uses the
+No local Python needed: `docker compose` builds and runs the stack. Uses the
 root [`docker-compose.yml`](../docker-compose.yml) and the per-service Dockerfiles
 under [`docker/`](../docker).
 
@@ -141,7 +142,7 @@ Published ports (host → container):
 | 6379 | redis | cache used by market-data |
 
 `market-data` runs as a background worker (no published port) with
-`STORAGE_BACKEND=duckdb`, so it needs **no external TimescaleDB** — only the
+`STORAGE_BACKEND=duckdb`, so it needs **no external TimescaleDB**, only the
 bundled Redis. Tick/bar data persists to a named Docker volume.
 
 ```bash
@@ -169,6 +170,6 @@ interpreter is pre-pointed at `.venv/bin/python` and Ruff is configured.
 
 ## Where to go next
 
-- [`../ARCHITECTURE.md`](../ARCHITECTURE.md) — system context, data-flow diagrams, deploy topology, design decisions.
-- Each package's `README.md` — library API, CLI flags, the "vs. <popular tool>" comparison, and benchmarks.
-- Each package's `DEPLOY.md` — Render / Netlify hosting notes.
+- [`../ARCHITECTURE.md`](../ARCHITECTURE.md): system context, data-flow diagrams, deploy topology, design decisions.
+- Each package's `README.md`: library API, CLI flags, the "vs. <popular tool>" comparison, and benchmarks.
+- Each package's `DEPLOY.md`: Render / Netlify hosting notes.

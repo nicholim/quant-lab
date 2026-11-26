@@ -3,10 +3,10 @@
 This is a Monte-Carlo pricer **under GBM** (the same risk-neutral dynamics as
 Black-Scholes) with two variance-reduction techniques layered on top:
 
-* **Antithetic variates** — each standard-normal draw ``Z`` is paired with
+* **Antithetic variates**: each standard-normal draw ``Z`` is paired with
   ``-Z``, halving the effective number of independent draws while cancelling
   the linear part of the payoff's Monte-Carlo error.
-* **Black-Scholes control variate** — the discounted terminal *spot* has a
+* **Black-Scholes control variate**: the discounted terminal *spot* has a
   known analytic expectation (``S0`` under the risk-neutral measure), so the
   realized terminal spot is used as a control whose Monte-Carlo error is
   subtracted out with the variance-minimizing beta. The closed-form

@@ -2,14 +2,14 @@
 
 This is a [Streamlit](https://streamlit.io/) app (`app.py`). The core calculator needs
 no external services. The optional **"Live market" tab** fetches real option data over
-the network (see [Live market data](#live-market-data) below) — it degrades gracefully
+the network (see [Live market data](#live-market-data) below); it degrades gracefully
 and needs no secrets to boot.
 
 The single source of truth for the Render service is the **root `render.yaml`** at the
 monorepo root (this package has no `render.yaml` of its own); its `options-pricing-calculator`
 entry sets `rootDir: packages/options-pricing`. Two hosting paths are documented below; pick one.
 
-## Option A — Streamlit Community Cloud (simplest, recommended)
+## Option A: Streamlit Community Cloud (simplest, recommended)
 
 The fastest zero-config path for a Streamlit app.
 
@@ -19,9 +19,9 @@ The fastest zero-config path for a Streamlit app.
 4. Click **Deploy**. Community Cloud reads `requirements.txt` automatically and
    gives you a public `*.streamlit.app` URL.
 
-No `render.yaml`, port, or server flags are needed here — the platform handles them.
+No `render.yaml`, port, or server flags are needed here; the platform handles them.
 
-## Option B — Render (web service via Blueprint)
+## Option B: Render (web service via Blueprint)
 
 Use this if you want everything on one Render account alongside the other quant apps.
 The `render.yaml` blueprint in this repo defines the service.
@@ -46,10 +46,10 @@ streamlit run app.py \
   --browser.gatherUsageStats false
 ```
 
-- `--server.headless true` — no attempt to open a local browser / email prompt.
-- `--server.enableCORS false` + `--server.enableXsrfProtection false` — required so the app
+- `--server.headless true`: no attempt to open a local browser / email prompt.
+- `--server.enableCORS false` + `--server.enableXsrfProtection false`: required so the app
   works behind Render's TLS-terminating proxy.
-- `--browser.gatherUsageStats false` — disable telemetry.
+- `--browser.gatherUsageStats false`: disable telemetry.
 - Health check path is `/_stcore/health` (Streamlit's built-in health endpoint).
 
 ### Notes
@@ -61,7 +61,7 @@ streamlit run app.py \
 
 The "Live market" tab prices **real** options from free data sources:
 
-- **Option chains + expirations** come from **yfinance** — keyless, no setup.
+- **Option chains + expirations** come from **yfinance** (keyless, no setup).
 - **Underlying spot quotes** come from **Finnhub** when the `FINNHUB_API_KEY` env var is
   set, otherwise spot falls back to yfinance. Finnhub is used for spot quotes only (its
   free tier has no full option chains).
@@ -70,7 +70,7 @@ The "Live market" tab prices **real** options from free data sources:
 
 1. Get a free key at https://finnhub.io (free tier covers real-time quotes).
 2. The root `render.yaml` already declares `FINNHUB_API_KEY` with `sync: false` on the
-   `options-pricing-calculator` service — i.e. it is a Render **secret** with no value in
+   `options-pricing-calculator` service, i.e. it is a Render **secret** with no value in
    the repo (never hardcode a key).
 3. After the Blueprint applies, open the service in the Render dashboard ->
    **Environment** -> set `FINNHUB_API_KEY` to your key -> save (triggers a redeploy).

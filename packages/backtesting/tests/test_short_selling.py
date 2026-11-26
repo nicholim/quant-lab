@@ -2,10 +2,10 @@
 
 Covers the three layers the feature touches:
 
-* ``portfolio.py`` — signed positions, short-sale-credits / cover-debits cash
+* ``portfolio.py``: signed positions, short-sale-credits / cover-debits cash
   accounting, inverse mark-to-market, weighted-average entry across flips, and
   short-side protective exits.
-* ``analytics.py`` — signed FIFO round-trip P&L (a profitable short = sold high,
+* ``analytics.py``: signed FIFO round-trip P&L (a profitable short = sold high,
   covered low) including multiple short lots and long->flat->short transitions.
 * The default-OFF PARITY guarantee: with ``allow_short=False`` (the default) a
   representative long-only backtest yields a BYTE-IDENTICAL equity curve, trade

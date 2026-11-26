@@ -3,7 +3,7 @@
 Pick tickers / dates / objective, click Run, and the app (1) optimizes the
 portfolio with the optimization engine (efficient frontier, weights, Monte Carlo
 VaR/CVaR) and (2) runs a walk-forward rebalancing backtest of that objective
-through the backtesting framework (equity, drawdown, beta/alpha) — the engine
+through the backtesting framework (equity, drawdown, beta/alpha): the engine
 feeding the backtester, end to end.
 
 Run:  python dashboard.py   (then open http://127.0.0.1:8050)
@@ -13,7 +13,6 @@ they are unit-tested without launching a server.
 """
 
 import os
-from urllib.parse import quote
 
 import plotly.graph_objects as go
 import plotly.io as pio
@@ -21,6 +20,7 @@ from dash import Dash, Input, Output, State, dcc, html
 from portfolio_optimization_engine.analysis import run_analysis
 from portfolio_optimization_engine.config import AnalysisConfig
 
+from src.analytics import PerformanceAnalytics
 from src.backtest import Backtest
 from src.data_handler import YFinanceDataHandler
 from src.datastore import DataStore
@@ -42,23 +42,7 @@ ACCENT = "#cf3a22"
 MUTED = "#9aa0a8"
 GRID = "#e9ebee"
 SANS = "Hanken Grotesk, -apple-system, Segoe UI, system-ui, sans-serif"
-MONO = "Spline Sans Mono, SFMono-Regular, Menlo, monospace"
 
-# Inline candlestick logo for the header (white wicks + one red body), echoing
-# the showcase favicon. Inlined as a data URI so there is no extra asset fetch.
-_LOGO_SVG = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
-    '<rect width="32" height="32" rx="8" fill="#1f2127"/>'
-    '<g stroke="#eef1f5" stroke-width="2.1" stroke-linecap="round">'
-    '<line x1="10" y1="7" x2="10" y2="25"/><line x1="16" y1="5" x2="16" y2="27"/></g>'
-    '<rect x="7.7" y="12.5" width="4.6" height="8.5" rx="1.3" fill="#eef1f5"/>'
-    '<rect x="13.7" y="9.5" width="4.6" height="13" rx="1.3" fill="#cf3a22"/>'
-    '<line x1="23" y1="11" x2="23" y2="21" stroke="#eef1f5" stroke-width="2.1" '
-    'stroke-linecap="round"/>'
-    '<rect x="20.7" y="13.5" width="4.6" height="5.5" rx="1.3" fill="#eef1f5"/>'
-    "</svg>"
-)
-_LOGO_DATA_URI = "data:image/svg+xml;utf8," + quote(_LOGO_SVG)
 
 # Restrained sequential scale for the random-portfolio cloud (pale -> ink),
 # replacing the rainbow Viridis so the chart reads on-brand.
@@ -69,7 +53,17 @@ _SHARPE_SCALE = [[0.0, "#d9dbde"], [0.5, "#9aa0a8"], [1.0, INK]]
 _TEMPLATE = go.layout.Template(
     layout=go.Layout(
         font=dict(family=SANS, color=INK, size=13),
-        title=dict(font=dict(size=16, color=INK), x=0.01, xanchor="left"),
+        # Title pinned to the top of the figure and the legend on its own line just
+        # above the plot area, so a long legend can never run into the title.
+        title=dict(
+            font=dict(size=16, color=INK),
+            x=0.01,
+            xanchor="left",
+            y=1,
+            yanchor="top",
+            yref="container",
+            pad=dict(t=16),
+        ),
         paper_bgcolor="white",
         plot_bgcolor="white",
         colorway=[INK, POS, ACCENT, "#6b7280", MUTED, "#3f4248"],
@@ -79,13 +73,28 @@ _TEMPLATE = go.layout.Template(
         yaxis=dict(
             gridcolor=GRID, zerolinecolor=GRID, linecolor=GRID, ticks="outside", automargin=True
         ),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-        margin=dict(l=72, r=24, t=56, b=52),
-        hoverlabel=dict(font=dict(family=MONO, size=12)),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+        margin=dict(l=72, r=24, t=88, b=52),
+        hoverlabel=dict(font=dict(family=SANS, size=12)),
     )
 )
 pio.templates["quantlab"] = _TEMPLATE
 _TPL = "quantlab"
+
+# Tickers covered by the bundled offline fixture (src/data/sample_ohlcv_universe.csv,
+# built by scripts/build_sample_fixtures.py). SPY is the benchmark.
+OFFLINE_TICKERS = ["AAPL", "MSFT", "GOOGL", "AMZN", "JPM", "GS"]
+
+# Display names, sentence case. Keyed by run_analysis result key.
+RESULT_LABELS = {
+    "max_sharpe": "Max Sharpe",
+    "min_vol": "Min volatility",
+    "risk_parity": "Risk parity",
+    "sortino": "Max Sortino",
+    "min_cvar": "Min CVaR",
+    "min_cdar": "Min CDaR",
+    "hrp": "HRP",
+}
 
 # Maps the dashboard dropdown value -> the key ``run_analysis`` uses in its
 # ``results`` dict (see analysis._OBJECTIVE_METHODS). Every value here MUST be a
@@ -111,6 +120,7 @@ _MARKER_SYMBOL = {
     "sortino": "triangle-up",
     "min_cvar": "square",
     "hrp": "cross",
+    "min_cdar": "hexagon",
 }
 
 
@@ -119,8 +129,11 @@ _MARKER_SYMBOL = {
 
 def frontier_figure(frontier, results, chosen=None) -> go.Figure:
     fig = go.Figure()
+    # SVG Scatter, not Scattergl: WebGL traces render on a canvas above every SVG
+    # trace, which hid the selected-objective marker behind the cloud. ~2k points
+    # is well within SVG's comfortable range.
     fig.add_trace(
-        go.Scattergl(
+        go.Scatter(
             x=frontier["volatility"],
             y=frontier["return"],
             mode="markers",
@@ -137,7 +150,7 @@ def frontier_figure(frontier, results, chosen=None) -> go.Figure:
     )
     # The other objectives collapse into ONE muted "Other objectives" legend
     # entry (not six rainbow rows), and the chosen objective is a single red
-    # star on top — so the legend reads as three clean items.
+    # star on top, so the legend reads as three clean items.
     others = [(n, r) for n, r in results.items() if n != chosen]
     if others:
         fig.add_trace(
@@ -152,13 +165,13 @@ def frontier_figure(frontier, results, chosen=None) -> go.Figure:
                     line=dict(width=1, color="white"),
                 ),
                 name="Other objectives",
-                text=[n.replace("_", " ").title() for n, _ in others],
+                text=[RESULT_LABELS.get(n, n) for n, _ in others],
                 hovertemplate="<b>%{text}</b><br>vol %{x:.1%}<br>ret %{y:.1%}<extra></extra>",
             )
         )
     if chosen in results:
         res = results[chosen]
-        label = chosen.replace("_", " ").title()
+        label = RESULT_LABELS.get(chosen, chosen)
         fig.add_trace(
             go.Scatter(
                 x=[res.volatility],
@@ -175,12 +188,12 @@ def frontier_figure(frontier, results, chosen=None) -> go.Figure:
             )
         )
     fig.update_layout(
-        title="Efficient frontier — risk vs. return",
+        title="Efficient frontier",
         xaxis_title="Annualized volatility (σ)",
         yaxis_title="Annualized return",
         xaxis_tickformat=".0%",
         yaxis_tickformat=".0%",
-        height=460,
+        height=600,
         template=_TPL,
     )
     return fig
@@ -197,7 +210,8 @@ def weights_figure(result, tickers) -> go.Figure:
         )
     )
     fig.update_layout(
-        title="Optimal weights — allocation by asset",
+        title="Optimal weights",
+        margin=dict(t=56),  # single series: no legend row to make room for
         xaxis_title="Asset",
         yaxis_title="Portfolio weight",
         yaxis_tickformat=".0%",
@@ -207,7 +221,13 @@ def weights_figure(result, tickers) -> go.Figure:
     return fig
 
 
-def equity_figure(analytics) -> go.Figure:
+def equity_figure(analytics, oos_start=None) -> go.Figure:
+    """Strategy equity, plus buy-and-hold SPY rebased to the same capital.
+
+    ``oos_start`` (see :func:`out_of_sample`) marks where the walk-forward strategy
+    first holds positions; the bars before it are the optimizer's lookback warm-up,
+    shaded so the flat cash line reads as intended rather than as a stalled run.
+    """
     eq = analytics.equity
     fig = go.Figure(
         go.Scatter(
@@ -215,17 +235,45 @@ def equity_figure(analytics) -> go.Figure:
             y=eq["equity"],
             mode="lines",
             line=dict(color=INK, width=2),
-            name="Equity",
+            name="Strategy",
             hovertemplate="%{x|%Y-%m-%d}<br>$%{y:,.0f}<extra></extra>",
         )
     )
+    bench = getattr(analytics, "benchmark_returns", None)
+    if bench is not None and len(bench) and oos_start is not None:
+        window = bench[bench.index > oos_start]
+        if len(window):
+            base = float(eq.loc[oos_start, "equity"])
+            spy = (1.0 + window).cumprod() * base
+            fig.add_trace(
+                go.Scatter(
+                    x=[oos_start, *spy.index],
+                    y=[base, *spy.values],
+                    mode="lines",
+                    line=dict(color=MUTED, width=1.5),
+                    name="SPY buy and hold",
+                    hovertemplate="%{x|%Y-%m-%d}<br>$%{y:,.0f}<extra></extra>",
+                )
+            )
+    if oos_start is not None and oos_start > eq.index[0]:
+        fig.add_vrect(
+            x0=eq.index[0],
+            x1=oos_start,
+            fillcolor=GRID,
+            opacity=0.6,
+            line_width=0,
+            layer="below",
+            annotation_text="Lookback warm-up, in cash",
+            annotation_position="bottom left",
+            annotation_font=dict(size=12, color=INK_SOFT),
+        )
     fig.update_layout(
-        title="Equity curve — portfolio value over time",
+        title="Equity curve",
         xaxis_title="Date",
         yaxis_title="Portfolio value (USD)",
         yaxis_tickprefix="$",
         yaxis_tickformat=",.0f",
-        height=380,
+        height=400,
         template=_TPL,
     )
     return fig
@@ -246,14 +294,50 @@ def drawdown_figure(analytics) -> go.Figure:
         )
     )
     fig.update_layout(
-        title="Drawdown — peak-to-trough decline",
+        title="Drawdown from peak",
+        margin=dict(t=56),  # single series: no legend row to make room for
         xaxis_title="Date",
         yaxis_title="Drawdown",
         yaxis_tickformat=".0%",
-        height=260,
+        height=300,
         template=_TPL,
     )
     return fig
+
+
+def out_of_sample(analytics):
+    """Return ``(oos_analytics, oos_start)`` for the walk-forward run.
+
+    The rebalance strategy holds cash for its first ``lookback`` bars while the
+    optimizer warms up. Metrics over the whole window would count that idle year
+    as zero-return days and understate annualized return, Sharpe and Sortino, so
+    the headline numbers are computed from ``oos_start``: the last all-cash bar
+    before the first fill (keeping day-one P&L and costs in the window). If the
+    strategy never trades, the original analytics and ``None`` come back.
+    """
+    eq = analytics.equity
+    invested = (eq["equity"] - eq["cash"]).abs() > 1e-9
+    if not invested.any():
+        return analytics, None
+    first = eq.index.get_loc(invested.idxmax())
+    oos_start = eq.index[max(first - 1, 0)]
+    bench = getattr(analytics, "benchmark_returns", None)
+    oos = PerformanceAnalytics(
+        eq.loc[oos_start:],
+        analytics.trades,
+        risk_free_rate=analytics.risk_free_rate,
+        benchmark_returns=None if bench is None else bench[bench.index > oos_start],
+        allow_short=getattr(analytics, "allow_short", False),
+    )
+    return oos, oos_start
+
+
+def benchmark_total_return(analytics) -> float | None:
+    """Total return of the benchmark over the analytics window, or None."""
+    bench = getattr(analytics, "benchmark_returns", None)
+    if bench is None or not len(bench):
+        return None
+    return float((1.0 + bench).prod() - 1.0)
 
 
 def optimization_metric_rows(analysis, key) -> list[list[str]]:
@@ -261,8 +345,8 @@ def optimization_metric_rows(analysis, key) -> list[list[str]]:
     m = analysis["metrics"][key]
     mc = analysis["mc_summary"]
     rows = [
-        ["Objective", str(res.objective)],
-        ["Expected Return", f"{res.expected_return:.2%}"],
+        ["Objective", RESULT_LABELS.get(key, str(res.objective))],
+        ["Expected return", f"{res.expected_return:.2%}"],
         ["Volatility", f"{res.volatility:.2%}"],
         ["Sharpe", f"{res.sharpe_ratio:.2f}"],
     ]
@@ -270,7 +354,7 @@ def optimization_metric_rows(analysis, key) -> list[list[str]]:
         rows.append(["Sortino", f"{res.sortino_ratio:.2f}"])
     rows += [
         ["CAGR", f"{m.cagr:.2%}"],
-        ["Max Drawdown", f"{m.max_drawdown:.2%}"],
+        ["Max drawdown", f"{m.max_drawdown:.2%}"],
         ["1Y VaR (95%)", f"${mc['var_95']:,.0f}"],
         ["1Y CVaR (95%)", f"${mc['cvar_95']:,.0f}"],
     ]
@@ -290,38 +374,43 @@ def backtest_metric_rows(analytics) -> list[list[str]]:
     return rows
 
 
-def _metric_card(label: str, value: str, tone: str = "") -> html.Div:
-    """One headline KPI card. ``tone`` in {"", "pos", "neg"} colors the value."""
+def _metric_card(label: str, value: str, tone: str = "", note: str | None = None) -> html.Div:
+    """One headline KPI card. ``tone`` in {"", "pos", "neg"} colors the value;
+    ``note`` is an optional comparison line under it (e.g. the benchmark)."""
     cls = "metric-card__value"
     if tone:
         cls += f" metric-card__value--{tone}"
-    return html.Div(
-        className="metric-card",
-        children=[
-            html.Div(label, className="metric-card__label"),
-            html.Div(value, className=cls),
-        ],
-    )
+    children = [
+        html.Div(label, className="metric-card__label"),
+        html.Div(value, className=cls),
+    ]
+    if note:
+        children.append(html.Div(note, className="metric-card__note"))
+    return html.Div(className="metric-card", children=children)
 
 
 def headline_cards(analytics) -> html.Div:
     """The four KPIs shown above the charts: total return, Sharpe, Sortino, max DD.
 
-    Pure function of the already-computed analytics object — uses the same
+    Pure function of the already-computed analytics object. It uses the same
     ``metrics``-backed accessors as the tables, just surfaced as cards with
-    sign-aware coloring and consistent number formatting.
+    sign-aware coloring and consistent number formatting. When the analytics
+    carry benchmark returns, total return is shown against the benchmark's
+    return over the same window.
     """
     total = analytics.total_return()
     sharpe = analytics.sharpe_ratio()
     sortino = analytics.sortino_ratio()
     max_dd = analytics.max_drawdown()
+    bench_total = benchmark_total_return(analytics)
+    note = f"SPY {bench_total:+.2%} over the same period" if bench_total is not None else None
     return html.Div(
         className="metric-cards",
         children=[
-            _metric_card("Total Return", f"{total:+.2%}", "pos" if total >= 0 else "neg"),
-            _metric_card("Sharpe Ratio", f"{sharpe:.2f}", "pos" if sharpe >= 0 else "neg"),
-            _metric_card("Sortino Ratio", f"{sortino:.2f}", "pos" if sortino >= 0 else "neg"),
-            _metric_card("Max Drawdown", f"{max_dd:.2%}", "neg"),
+            _metric_card("Total return", f"{total:+.2%}", "pos" if total >= 0 else "neg", note),
+            _metric_card("Sharpe ratio", f"{sharpe:.2f}", "pos" if sharpe >= 0 else "neg"),
+            _metric_card("Sortino ratio", f"{sortino:.2f}", "pos" if sortino >= 0 else "neg"),
+            _metric_card("Max drawdown", f"{max_dd:.2%}", "neg"),
         ],
     )
 
@@ -383,18 +472,8 @@ def backtest_optimized(tickers, start, end, objective, store=None, allow_short=F
 
 
 def objective_options() -> list[dict[str, str]]:
-    """Dropdown options for the objective selector (label/value pairs).
-
-    Kept as a named helper so the wiring is unit-testable and the ``hrp``
-    label stays distinct (acronym, upper-cased) from the title-cased rest.
-    """
-    return [
-        {
-            "label": k.replace("_", " ").upper() if k == "hrp" else k.replace("_", " ").title(),
-            "value": k,
-        }
-        for k in OBJECTIVE_TO_KEY
-    ]
+    """Dropdown options for the objective selector (label/value pairs)."""
+    return [{"label": RESULT_LABELS[OBJECTIVE_TO_KEY[k]], "value": k} for k in OBJECTIVE_TO_KEY]
 
 
 def _field(label: str, control, hint: str | None = None) -> html.Div:
@@ -415,6 +494,9 @@ def _control_group(legend: str, children: list) -> html.Div:
     )
 
 
+REPO_URL = "https://github.com/nicholim/quant-lab/tree/main/packages/backtesting"
+
+
 def _header() -> html.Header:
     offline = _offline_enabled(False)
     return html.Header(
@@ -423,31 +505,35 @@ def _header() -> html.Header:
             html.Div(
                 className="app-header__brand",
                 children=[
-                    html.Img(src=_LOGO_DATA_URI, className="app-header__logo", alt="Portfolio Lab"),
-                    html.Div(
-                        children=[
-                            html.P("Portfolio Lab", className="app-header__title"),
-                            html.P(
-                                "Optimize a portfolio, then walk-forward backtest it.",
-                                className="app-header__subtitle",
-                            ),
-                        ]
+                    html.Span("Portfolio Lab", className="app-header__title"),
+                    html.Span(
+                        "Optimize a portfolio, then walk-forward backtest it",
+                        className="app-header__subtitle",
                     ),
                 ],
             ),
             html.Div(
-                className="app-header__status",
-                title=(
-                    "This demo runs on bundled historical sample data, so results "
-                    "always render (it is not a live market feed)."
-                    if offline
-                    else "Results use market data fetched from yfinance at run time."
-                ),
+                className="app-header__meta",
                 children=[
                     html.Span(
-                        className="status-dot status-dot--sample" if offline else "status-dot"
+                        "Historical data, 2020 to 2024" if offline else "Live market data",
+                        className="app-header__status",
+                        title=(
+                            "Runs offline on bundled daily prices (Yahoo Finance, split and "
+                            "dividend adjusted) for "
+                            + ", ".join(OFFLINE_TICKERS)
+                            + " and SPY, 2020 to 2024. Not a live market feed."
+                            if offline
+                            else "Results use market data fetched from yfinance at run time."
+                        ),
                     ),
-                    html.Span("Sample data" if offline else "Market data"),
+                    html.A(
+                        "View code ↗",
+                        href=REPO_URL,
+                        target="_blank",
+                        rel="noopener noreferrer",
+                        className="app-header__link",
+                    ),
                 ],
             ),
         ],
@@ -458,30 +544,36 @@ def _sidebar() -> html.Aside:
     return html.Aside(
         className="sidebar",
         children=[
-            html.Div("Controls", className="sidebar__heading"),
             html.Div(
                 className="sidebar__body",
                 children=[
                     _control_group(
-                        "Universe & Window",
+                        "Universe and window",
                         [
                             _field(
                                 "Tickers",
                                 dcc.Input(id="tickers", value="AAPL, MSFT, JPM, AMZN", type="text"),
-                                "Comma-separated symbols, e.g. AAPL, MSFT, JPM",
+                                (
+                                    "Offline data covers " + ", ".join(OFFLINE_TICKERS)
+                                    if _offline_enabled(False)
+                                    else "Comma-separated symbols, e.g. AAPL, MSFT, JPM"
+                                ),
                             ),
                             _field(
                                 "Start date", dcc.Input(id="start", value="2020-01-01", type="text")
                             ),
                             _field(
-                                "End date", dcc.Input(id="end", value="2024-01-01", type="text")
+                                # Covers the whole bundled fixture (2020-2024): one warm-up
+                                # year, then four out-of-sample years.
+                                "End date",
+                                dcc.Input(id="end", value="2025-01-01", type="text"),
                             ),
                             _field(
                                 "Risk-free rate",
                                 dcc.Input(
                                     id="rf", value=0.02, type="number", step=0.005, min=0, max=0.2
                                 ),
-                                "Annual, decimal (0.02 = 2%). Used for Sharpe.",
+                                "Annual, as a decimal (0.02 is 2%), used for Sharpe",
                             ),
                         ],
                     ),
@@ -492,38 +584,42 @@ def _sidebar() -> html.Aside:
                                 "Objective",
                                 dcc.Dropdown(
                                     id="objective",
-                                    value="sharpe",
+                                    # Risk parity by default: it sizes positions from
+                                    # volatility and correlation only. Return-driven
+                                    # objectives (max Sharpe, Sortino) lean on trailing
+                                    # mean estimates, which are noisy out of sample.
+                                    value="risk_parity",
                                     clearable=False,
                                     className="dash-dropdown",
                                     options=objective_options(),
                                 ),
-                                "What the optimizer maximizes/targets at each rebalance.",
+                                "What the optimizer targets at each rebalance",
                             ),
                             _field(
-                                "Position constraints",
+                                "Positions",
                                 dcc.Checklist(
                                     id="allow-short",
                                     options=[{"label": " Allow short selling", "value": "short"}],
                                     value=[],  # default off = long-only (unchanged behavior)
                                 ),
-                                "Off = long-only (default). On = signed positions permitted.",
+                                "Off means long-only",
                             ),
                         ],
                     ),
                     _control_group(
                         "Rebalance",
                         [
-                            html.Div(
+                            html.P(
                                 className="hint",
-                                children="Walk-forward: 252-day lookback, rebalanced every 21 "
-                                "trading days, $100,000 initial capital, benchmarked vs. SPY.",
+                                children="Every 21 trading days on a 252-day lookback, "
+                                "$100,000 starting capital, benchmarked against SPY",
                             )
                         ],
                     ),
                     html.Button("Run analysis", id="run", n_clicks=0, className="btn-run"),
+                    html.Div(id="status", className="status-line"),
                 ],
             ),
-            html.Div(id="status", className="status-line"),
         ],
     )
 
@@ -545,8 +641,7 @@ def _placeholder_figure(message: str = "No results to display.") -> go.Figure:
 
     Used as the INITIAL figure for every graph and as the empty/error return
     from the callback, so a chart never shows bare default Plotly ``-1..6`` axes
-    before (or instead of) real data. Mirrors the ``.empty-state`` pattern for
-    the panels, applied to the plot surface.
+    before (or instead of) real data.
     """
     fig = go.Figure(layout=go.Layout(template=_TPL))
     fig.update_layout(
@@ -562,21 +657,82 @@ def _placeholder_figure(message: str = "No results to display.") -> go.Figure:
                 x=0.5,
                 y=0.5,
                 showarrow=False,
-                font=dict(size=13, color="#71757e"),  # --ink-faint: ≥4.5:1 on white
+                font=dict(size=13, color=INK_SOFT),
             )
         ],
     )
     return fig
 
 
+def weights_list(result, tickers) -> html.Div:
+    """Optimized weights as a ranked list with thin bars (largest first).
+
+    A full chart for four numbers is noise; a short ranked list reads faster and
+    sits beside the frontier. Zero weights stay listed (muted) so every ticker in
+    the universe is accounted for.
+    """
+    pairs = sorted(zip(tickers, result.weights, strict=False), key=lambda tw: -abs(tw[1]))
+    top = max((abs(w) for _, w in pairs), default=0.0) or 1.0
+    rows = []
+    for ticker, w in pairs:
+        muted = abs(w) < 0.0005
+        rows.append(
+            html.Li(
+                className="weights__row" + (" weights__row--zero" if muted else ""),
+                children=[
+                    html.Span(ticker, className="weights__ticker"),
+                    html.Span(
+                        className="weights__track",
+                        children=html.Span(
+                            className="weights__bar",
+                            style={"width": f"{abs(w) / top * 100:.1f}%"},
+                        ),
+                    ),
+                    html.Span(f"{w:.1%}", className="weights__value"),
+                ],
+            )
+        )
+    return html.Div(
+        className="panel panel--padded",
+        children=[
+            html.Div("Weights", className="panel__title"),
+            html.P("Optimized on the full window", className="panel__caption"),
+            html.Ol(className="weights", children=rows),
+        ],
+    )
+
+
+def run_heading(objective: str, tickers: list[str], analytics, oos_start) -> tuple[str, str]:
+    """Title and one-line description for the current run."""
+    name = RESULT_LABELS.get(OBJECTIVE_TO_KEY.get(objective, objective), objective)
+    names = ", ".join(tickers[:-1]) + f" and {tickers[-1]}" if len(tickers) > 1 else tickers[0]
+    end = analytics.equity.index[-1]
+    if oos_start is None:
+        return f"{name} on {names}", "The strategy never traded in this window"
+    return (
+        f"{name} on {names}",
+        f"Walk-forward backtest, out-of-sample from {oos_start:%b} {oos_start.day}, "
+        f"{oos_start:%Y} to {end:%b} {end.day}, {end:%Y}",
+    )
+
+
+def _panel_graph(graph_id: str, message: str) -> html.Div:
+    return html.Div(
+        className="panel",
+        children=dcc.Graph(
+            id=graph_id,
+            figure=_placeholder_figure(message),
+            config={"displayModeBar": False},
+        ),
+    )
+
+
 def build_app() -> Dash:
     app = Dash(
         __name__,
-        title="Portfolio Lab — Optimizer + Backtester",
+        title="Portfolio Lab: optimizer and backtester",
         external_stylesheets=[
-            "https://fonts.googleapis.com/css2?"
-            "family=Hanken+Grotesk:wght@400;500;600;700&"
-            "family=Spline+Sans+Mono:wght@400;500;600&display=swap"
+            "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap"
         ],
     )
     app.layout = html.Div(
@@ -589,104 +745,45 @@ def build_app() -> Dash:
                     html.Main(
                         className="content",
                         children=[
+                            html.Div(
+                                className="run-heading",
+                                children=[
+                                    html.H1(id="run-title", className="run-heading__title"),
+                                    html.P(id="run-subtitle", className="run-heading__subtitle"),
+                                ],
+                            ),
                             html.Div(id="alert"),
                             dcc.Loading(
                                 type="default",
-                                color=ACCENT,
-                                children=dcc.Tabs(
-                                    [
-                                        dcc.Tab(
-                                            label="Optimization",
-                                            className="dash-tab",
+                                color=INK,
+                                children=html.Div(
+                                    className="results",
+                                    children=[
+                                        html.Div(id="headline"),
+                                        _panel_graph("equity", "Running the default analysis"),
+                                        html.Div(
+                                            className="results__row",
                                             children=[
+                                                _panel_graph("frontier", ""),
                                                 html.Div(
-                                                    "Efficient frontier and the optimal "
-                                                    "weights for the selected objective.",
-                                                    className="section-title",
-                                                ),
-                                                html.Div(
-                                                    style={"display": "flex", "gap": "18px"},
+                                                    className="results__side",
                                                     children=[
-                                                        html.Div(
-                                                            className="panel",
-                                                            style={"flex": 2},
-                                                            children=dcc.Graph(
-                                                                id="frontier",
-                                                                figure=_placeholder_figure(
-                                                                    "Run an analysis to plot the "
-                                                                    "efficient frontier."
-                                                                ),
-                                                                config={"displayModeBar": False},
-                                                            ),
-                                                        ),
-                                                        html.Div(
-                                                            id="opt-metrics",
-                                                            style={"flex": 1},
-                                                            children=_empty_state(
-                                                                "No analysis yet",
-                                                                "Optimized weights and risk "
-                                                                "metrics appear here once you run.",
-                                                                steps=[
-                                                                    "Enter tickers and a date "
-                                                                    "window.",
-                                                                    "Pick an optimization "
-                                                                    "objective.",
-                                                                    "Press Run analysis.",
-                                                                ],
-                                                            ),
-                                                        ),
+                                                        html.Div(id="weights"),
+                                                        html.Div(id="opt-metrics"),
                                                     ],
                                                 ),
-                                                html.Div(
-                                                    className="panel",
-                                                    children=dcc.Graph(
-                                                        id="weights",
-                                                        figure=_placeholder_figure(
-                                                            "Optimized weights appear here "
-                                                            "after you run."
-                                                        ),
-                                                        config={"displayModeBar": False},
-                                                    ),
-                                                ),
                                             ],
                                         ),
-                                        dcc.Tab(
-                                            label="Backtest",
-                                            className="dash-tab",
+                                        html.Div(
+                                            className="results__row",
                                             children=[
+                                                _panel_graph("drawdown", ""),
                                                 html.Div(
-                                                    "Out-of-sample walk-forward performance.",
-                                                    className="section-title",
-                                                ),
-                                                html.Div(id="headline"),
-                                                html.Div(
-                                                    className="panel",
-                                                    children=dcc.Graph(
-                                                        id="equity",
-                                                        figure=_placeholder_figure(
-                                                            "Run an analysis to see the "
-                                                            "equity curve."
-                                                        ),
-                                                        config={"displayModeBar": False},
-                                                    ),
-                                                ),
-                                                html.Div(
-                                                    className="panel",
-                                                    children=dcc.Graph(
-                                                        id="drawdown",
-                                                        figure=_placeholder_figure(
-                                                            "Drawdown appears here after you run."
-                                                        ),
-                                                        config={"displayModeBar": False},
-                                                    ),
-                                                ),
-                                                html.Div(
-                                                    id="bt-metrics",
-                                                    style={"maxWidth": "520px"},
+                                                    id="bt-metrics", className="results__side"
                                                 ),
                                             ],
                                         ),
-                                    ]
+                                    ],
                                 ),
                             ),
                         ],
@@ -698,7 +795,7 @@ def build_app() -> Dash:
 
     @app.callback(
         Output("frontier", "figure"),
-        Output("weights", "figure"),
+        Output("weights", "children"),
         Output("opt-metrics", "children"),
         Output("headline", "children"),
         Output("equity", "figure"),
@@ -706,6 +803,8 @@ def build_app() -> Dash:
         Output("bt-metrics", "children"),
         Output("alert", "children"),
         Output("status", "children"),
+        Output("run-title", "children"),
+        Output("run-subtitle", "children"),
         Input("run", "n_clicks"),
         State("tickers", "value"),
         State("start", "value"),
@@ -713,20 +812,23 @@ def build_app() -> Dash:
         State("rf", "value"),
         State("objective", "value"),
         State("allow-short", "value"),
-        prevent_initial_call=True,
+        # Runs once on page load so visitors land on real results, not an empty form.
     )
     def _run(_n, tickers_raw, start, end, rf, objective, allow_short_value):
         tickers = [t.strip().upper() for t in (tickers_raw or "").split(",") if t.strip()]
         allow_short = "short" in (allow_short_value or [])
         empty = _placeholder_figure()
 
+        def _fail(alert, title, body, status):
+            es = _empty_state(title, body)
+            return (empty, None, es, None, empty, empty, None, alert, status, title, body)
+
         if not tickers:
             alert = html.Div(
                 "Enter at least one ticker symbol to run an analysis.",
                 className="alert alert--info",
             )
-            empties = _empty_state("No analysis yet", "Set your inputs and press Run analysis.")
-            return empty, empty, empties, "", empty, empty, empties, alert, "Waiting for input."
+            return _fail(alert, "No analysis yet", "Set your inputs and press Run analysis", "")
 
         try:
             store = DataStore("data/dashboard.duckdb")
@@ -745,40 +847,56 @@ def build_app() -> Dash:
                     html.Strong("Could not load market data. "),
                     f"{exc} ",
                     html.Span(
-                        "Check the symbols/dates, or set BACKTESTING_OFFLINE=1 to use "
-                        "the bundled sample data.",
-                        className="hint",
+                        "Check the symbols and dates. Offline, only the bundled tickers "
+                        "and 2020 to 2024 are available.",
                     ),
                 ],
                 className="alert alert--error",
             )
-            es = _empty_state("Data unavailable", "Resolve the issue above and run again.")
-            return empty, empty, es, "", empty, empty, es, alert, "Data fetch failed."
+            return _fail(alert, "Data unavailable", "Resolve the issue above and run again", "")
         except Exception as exc:  # surface any other error in the UI rather than 500ing
             alert = html.Div(
                 [html.Strong("Run failed. "), str(exc)], className="alert alert--error"
             )
-            es = _empty_state("Something went wrong", "See the message above.")
-            return empty, empty, es, "", empty, empty, es, alert, "Error."
+            return _fail(alert, "Something went wrong", "See the message above", "")
 
         chosen = analysis["results"][key]
+        oos, oos_start = out_of_sample(analytics)
+        title, subtitle = run_heading(objective, tickers, analytics, oos_start)
+        oos_note = (
+            html.P(
+                "Metrics cover the out-of-sample period only. The first 252 trading days "
+                "train the optimizer, in cash.",
+                className="metric-cards__note",
+            )
+            if oos_start is not None
+            else None
+        )
         return (
             frontier_figure(analysis["frontier"], analysis["results"], chosen=key),
-            weights_figure(chosen, tickers),
-            [
-                html.Div("Optimized portfolio", className="panel__title"),
-                _table(optimization_metric_rows(analysis, key)),
-            ],
-            headline_cards(analytics),
-            equity_figure(analytics),
-            drawdown_figure(analytics),
-            [
-                html.Div("Additional metrics", className="panel__title"),
-                _table(backtest_metric_rows(analytics)),
-            ],
+            weights_list(chosen, tickers),
+            html.Div(
+                className="panel panel--padded",
+                children=[
+                    html.Div("Optimized portfolio", className="panel__title"),
+                    _table(optimization_metric_rows(analysis, key)),
+                ],
+            ),
+            [headline_cards(oos), oos_note],
+            equity_figure(analytics, oos_start),
+            drawdown_figure(analytics),  # full window so its x-axis lines up with the equity chart
+            html.Div(
+                className="panel panel--padded",
+                children=[
+                    html.Div("Additional metrics", className="panel__title"),
+                    _table(backtest_metric_rows(oos)),
+                ],
+            ),
             None,  # clear any prior alert on success
-            f"Done: optimized {len(tickers)} assets and backtested '{objective}'"
-            f"{' (short selling enabled)' if allow_short else ''}.",
+            f"Last run: {len(tickers)} assets, {RESULT_LABELS.get(key, key).lower()}"
+            f"{', short selling on' if allow_short else ''}",
+            title,
+            subtitle,
         )
 
     return app

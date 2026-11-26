@@ -1,4 +1,4 @@
-"""Tests for Pipeline.replay() — streaming stored records back in time order.
+"""Tests for Pipeline.replay(): streaming stored records back in time order.
 
 replay only depends on the StorageBackend read API (query_trades / query_ohlcv),
 so it is exercised against BOTH a real tmp_path DuckDB store and an in-memory
@@ -161,7 +161,7 @@ class TestReplayTradesFake:
     async def test_duplicate_boundary_timestamp_deduped(self):
         # A tie at the page boundary: seconds [0, 0, 1, 2]. With page_size=2 the
         # backward pager reads {2,1}, narrows upper to just past ts=0, then reads
-        # {0,0} again — both rows at ts=0 are captured AND the row re-read across
+        # {0,0} again; both rows at ts=0 are captured AND the row re-read across
         # the boundary is de-duplicated (each distinct trade yielded once).
         trades = [
             _trade_dict(100, BASE, qty=1.0),

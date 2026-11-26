@@ -1,5 +1,5 @@
 {
-  // Dev container for the quant monorepo — opens ready-to-run in VS Code /
+  // Dev container for the quant monorepo; opens ready-to-run in VS Code /
   // GitHub Codespaces. Created by the DX tooling pass.
   // Python 3.11 base + C++ build tools (gcc/g++/cmake) + Node for the showcase.
   // postCreate runs `make setup` to build the shared .venv and install all packages.

@@ -37,8 +37,8 @@ Avellaneda & Stoikov formalise this as a **stochastic optimal control** problem:
 choose the bid/ask quote distances dynamically to maximise the expected utility
 of terminal wealth (cash + inventory marked at the mid) at a horizon $T$, under
 **CARA** (constant absolute risk aversion, exponential) utility with risk
-aversion $\gamma$. The exponential utility is what makes inventory *risk* — not
-just expected inventory — enter the objective.
+aversion $\gamma$. The exponential utility is what makes inventory *risk* (not
+just expected inventory) enter the objective.
 
 ---
 
@@ -54,7 +54,7 @@ whose intensity *decreases* with how far the quote sits from the mid:
 
 $$\lambda(\delta) = A\, e^{-k\,\delta}.$$
 
-The further out you quote, the rarer the fill — $k$ is the **order-flow decay /
+The further out you quote, the rarer the fill; $k$ is the **order-flow decay /
 liquidity** parameter ($A$ scales the base arrival rate). Solving the
 Hamilton–Jacobi–Bellman equation for the CARA value function yields two
 closed-form results (the practical approximation made famous by the paper).
@@ -64,12 +64,12 @@ closed-form results (the practical approximation made famous by the paper).
 $$\boxed{\,r(s, q, t) = s - q\,\gamma\,\sigma^2\,(T - t)\,}$$
 
 This is the price at which the MM is *indifferent* to holding its current
-inventory $q$ — its private valuation of the asset given the risk it is carrying.
+inventory $q$: its private valuation of the asset given the risk it is carrying.
 Read the terms:
 
 - **It skews against inventory.** When the MM is **long** ($q > 0$) the
   reservation price is pulled *below* the mid; quoting around it means a lower,
-  more aggressive ask and a lower, less aggressive bid — i.e. the MM leans on
+  more aggressive ask and a lower, less aggressive bid, i.e. the MM leans on
   *selling* to flatten. When **short** ($q < 0$) it is pulled above the mid to
   lean on buying. This inventory skew is the entire point of the model.
 - **The skew scales with $\gamma\sigma^2(T-t)$:** more risk aversion, more
@@ -89,10 +89,10 @@ $$\delta = \tfrac{1}{2}\,\gamma\,\sigma^2\,(T - t) + \frac{1}{\gamma}\ln\!\Big(1
 
 Two economically distinct pieces:
 
-1. **Inventory / risk term $\tfrac12\gamma\sigma^2(T-t)$** — widen the spread when
+1. **Inventory / risk term $\tfrac12\gamma\sigma^2(T-t)$**: widen the spread when
    risk aversion, volatility, or remaining horizon are large. This shrinks to
    zero at $T$.
-2. **Microstructure / liquidity term $\frac{1}{\gamma}\ln(1+\gamma/k)$** — set by
+2. **Microstructure / liquidity term $\frac{1}{\gamma}\ln(1+\gamma/k)$**: set by
    the order-flow decay $k$ and risk aversion $\gamma$. It is the floor the MM
    charges for immediacy regardless of inventory, and it is what remains as
    $t \to T$.
@@ -100,7 +100,7 @@ Two economically distinct pieces:
 > **A transcription caveat.** Several secondary sources (and blog
 > re-derivations) write the liquidity term as $\frac{2}{k}\ln(1+\gamma/k)$ or
 > similar. The correct per-side limiting form from the original paper is
-> $\frac{1}{\gamma}\ln(1+\gamma/k)$ — which is exactly what this repo implements
+> $\frac{1}{\gamma}\ln(1+\gamma/k)$, which is exactly what this repo implements
 > (`math.log1p(gamma / k) / gamma`).
 
 ### 2.3 Quotes are placed around the *reservation* price
@@ -124,7 +124,7 @@ $\lambda(\delta) = A e^{-k\delta}$. **Here, the agent quotes POST_ONLY limit
 orders into a real C++ price-time-priority matching engine through the pybind11
 binding, and whether they fill is decided by actual incoming order flow hitting
 the book.** A-S is used only to *place* quotes; the matching engine adjudicates
-execution. That makes it a more realistic test of the policy — the agent is
+execution. That makes it a more realistic test of the policy: the agent is
 subject to real queue position and the actual sequence of arriving orders.
 
 ### 3.1 The discrete-event kernel
@@ -135,16 +135,16 @@ subject to real queue position and the actual sequence of arriving orders.
   tie-break by insertion order), processed in strict time order.
 - Each agent has a one-way **`latency`**: a `WAKEUP` at time $t$ produces order
   actions that *arrive* at the book at $t + \text{latency}$. So the order in
-  which the engine sees orders reflects latency, not decision order — the
-  headline ABIDES capability.
+  which the engine sees orders reflects latency, not decision order (the
+  headline ABIDES capability).
 - **Order arrivals** route the agent's action dicts into `OrderBook.add_order`.
 - **Cancel events** route to `OrderBook.cancel_order` (also latency-delayed), so
-  an agent's cancel can arrive *after* a fill that already consumed the order —
+  an agent's cancel can arrive *after* a fill that already consumed the order,
   exactly as in a real venue.
 - **Fill attribution:** the kernel maintains an `order_id → (agent, side)` map.
   When a trade prints, it looks up the taker and the resting maker and calls each
   owning agent's `on_fill(...)`, updating that agent's inventory with the correct
-  sign — **a BUY fill adds `+qty`, a SELL fill `−qty`**
+  sign: **a BUY fill adds `+qty`, a SELL fill `−qty`**
   (`abides_lite.py:419`). The running tally is also exposed on
   `KernelResult.agent_inventory`.
 
@@ -177,7 +177,7 @@ then posts a fresh POST_ONLY bid and ask.
   zero spread.
 - **$\gamma$ (risk aversion) and $k$ (liquidity / fill-intensity decay) are
   user-supplied** (`gamma=0.1`, `k=1.5` defaults). The implementation
-  deliberately does **not** auto-fit $k$ from the book — a robust online estimate
+  deliberately does **not** auto-fit $k$ from the book; a robust online estimate
   is out of scope, and silently fitting it would misrepresent the model.
 - **$\tau = (T - t)/T$ is normalised to $[0, 1]$** and clamped at $0$ once the
   horizon passes, so the inventory term and spread shrink to their minimum near
@@ -187,7 +187,7 @@ then posts a fresh POST_ONLY bid and ask.
 
 `compare_market_makers(...)` runs **identical noise flow** against the A-S agent
 and the naive `MarketMakerAgent` (which quotes a fixed `half_spread` symmetrically
-around the mid — no reservation price, no skew), under a fixed seed:
+around the mid, no reservation price, no skew), under a fixed seed:
 
 ```python
 from abides_lite import compare_market_makers
@@ -229,8 +229,8 @@ taker/maker agent attribution) and `agent_inventory` for downstream analysis.
   adverse.
 - **Not the infinite-horizon / multi-asset extension.** Guéant, Lehalle &
   Fernandez-Tapia (2013) generalise A-S to an infinite horizon and provide
-  closed-form approximations better suited to a steady-state market maker — the
-  natural next step from this implementation.
+  closed-form approximations better suited to a steady-state market maker (the
+  natural next step from this implementation).
 
 ---
 

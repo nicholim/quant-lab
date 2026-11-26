@@ -2,21 +2,21 @@
 
 These are thin, pure read helpers over the existing pybind11 binding
 (``get_best_bid`` / ``get_best_ask`` / ``get_bid_depth`` / ``get_ask_depth``).
-They never mutate the book and never re-implement matching — they only derive
+They never mutate the book and never re-implement matching; they only derive
 the standard limit-order-book microstructure signals that quant LOB tooling
 (e.g. ABIDES feature extractors, mbt-gym observation spaces) exposes:
 
-* :func:`quoted_spread`   — best ask minus best bid.
-* :func:`mid_price`       — arithmetic mid of the top of book.
-* :func:`microprice`      — size-weighted (imbalance-weighted) top-of-book mid.
-* :func:`volume_imbalance`— ``(B - A) / (B + A)`` over the top-k depth.
-* :func:`depth_profile`   — cumulative quantity per side, top N levels.
-* :func:`snapshot`        — a single dict bundling all of the above.
+* :func:`quoted_spread`:    best ask minus best bid.
+* :func:`mid_price`:        arithmetic mid of the top of book.
+* :func:`microprice`:       size-weighted (imbalance-weighted) top-of-book mid.
+* :func:`volume_imbalance`: ``(B - A) / (B + A)`` over the top-k depth.
+* :func:`depth_profile`:    cumulative quantity per side, top N levels.
+* :func:`snapshot`:         a single dict bundling all of the above.
 
 **None-safety contract.** Every function is total: on an empty or one-sided
 book the relevant scalar returns ``None`` (and ``depth_profile`` returns an
 empty list for the missing side). Nothing here ever raises on a degenerate
-book — callers can safely fold these over a streaming simulation.
+book; callers can safely fold these over a streaming simulation.
 """
 
 from __future__ import annotations
@@ -109,7 +109,7 @@ def depth_profile(book: ob.OrderBook, side: str, levels: int = 10) -> list[Profi
     """Cumulative depth profile for ``side`` (``"BUY"``/``"BID"`` or ``"SELL"``/``"ASK"``).
 
     Returns up to ``levels`` :class:`ProfileLevel` entries ordered away from the
-    touch (bids descending, asks ascending — the engine's native ordering), each
+    touch (bids descending, asks ascending: the engine's native ordering), each
     carrying the level quantity and the running cumulative quantity from the top
     of book. Returns an empty list when the requested side is empty.
     """

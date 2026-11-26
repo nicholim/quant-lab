@@ -1,7 +1,7 @@
 # Contributing
 
 Thanks for your interest in improving the Options Pricing Calculator. This is a small, focused
-vanilla-options pricer — contributions that keep it readable and well-tested are very welcome.
+vanilla-options pricer; contributions that keep it readable and well-tested are very welcome.
 
 ## Dev setup
 
@@ -30,7 +30,7 @@ pytest -k parity                          # run a subset by keyword
 
 The suite currently has **106 tests** at **~99% branch coverage**. New code should keep coverage
 above the 95% gate. When adding a pricing feature, add a correctness check the way the existing
-tests do — a textbook reference value, a parity identity, a convergence bound, or a round-trip.
+tests do: a textbook reference value, a parity identity, a convergence bound, or a round-trip.
 
 ## Linting and type-checking
 
@@ -45,7 +45,7 @@ Config lives in `pyproject.toml`: ruff line-length 100, rule set `E,F,I,UP,B`; m
 
 ## Conventions
 
-- **Pricing core stays pure.** Functions in `src/` take explicit parameters and return values — no
+- **Pricing core stays pure.** Functions in `src/` take explicit parameters and return values. No
   global state, no I/O. UI/CLI concerns belong in `app.py` / `main.py`.
 - **Match the existing signatures.** `(S, K, T, r, sigma, option_type="call", q=0.0)` ordering;
   theta is per calendar day, vega/rho are per 1% move. Keep these consistent.

@@ -140,7 +140,7 @@ class OptimizationRebalanceStrategy(Strategy):
 
     Every ``rebalance_freq`` bars, re-optimize target weights on the trailing
     ``lookback`` window of returns (using only data available up to the current
-    bar — no look-ahead) and emit target-weight signals for every ticker. The
+    bar, no look-ahead) and emit target-weight signals for every ticker. The
     engine is called long-only, so emitted weights are always executable by the
     backtester. This produces an out-of-sample, cost-aware equity curve of the
     optimized portfolio.
@@ -159,7 +159,7 @@ class OptimizationRebalanceStrategy(Strategy):
     ill-conditioned. Black-Litterman is deliberately NOT exposed here: it
     requires investor views (``P``/``Q`` matrices) to differ from the
     equilibrium prior, and this walk-forward strategy has no view-generation
-    mechanism — with no views BL collapses to the prior, so it would add a heavy
+    mechanism; with no views BL collapses to the prior, so it would add a heavy
     dependency for no behavioral difference.
     """
 
@@ -320,7 +320,7 @@ class CrossSectionalMomentum(Strategy):
     the top-K equal-weighted, exiting the rest.
 
     Unlike ``MomentumStrategy`` (per-symbol absolute thresholds), this ranks
-    symbols against each other at a single timestamp — "buy the winners, sell the
+    symbols against each other at a single timestamp: "buy the winners, sell the
     laggards." Coordination across symbols uses the first-ticker-of-bar pattern;
     target weights are emitted so the portfolio holds an equal-weight winner
     basket (long-only).
@@ -390,7 +390,7 @@ class LongShortMomentum(Strategy):
     ``top_k`` are targeted at ``+weight`` and the weakest ``top_k`` at
     ``-weight`` (the rest flat), emitted directly as ``SignalEvent`` target
     weights. It deliberately does NOT route through the optimizer (whose output
-    is long-only) — emitting ranked signed weights is what exercises the short
+    is long-only); emitting ranked signed weights is what exercises the short
     path. Coordination across symbols uses the same first-ticker-of-bar pattern
     as :class:`CrossSectionalMomentum`.
 
@@ -401,7 +401,7 @@ class LongShortMomentum(Strategy):
 
     DOMAIN-ACCURACY CAVEAT: this is a MECHANICS demonstration of the short path,
     not a realistic strategy. The engine has no borrow-fee / locate /
-    hard-to-borrow model, so the short-leg P&L is idealized — do not read it as
+    hard-to-borrow model, so the short-leg P&L is idealized; do not read it as
     realistic short returns.
     """
 

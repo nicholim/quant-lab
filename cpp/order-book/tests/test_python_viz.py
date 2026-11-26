@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.join(PROJECT_ROOT, "python"))
 # simulator imports the compiled `orderbook` extension at module load.
 pytest.importorskip(
     "orderbook",
-    reason="compiled _orderbook extension not built — run cmake --build build first",
+    reason="compiled _orderbook extension not built; run cmake --build build first",
 )
 
 from simulator import MarketSimulator  # noqa: E402

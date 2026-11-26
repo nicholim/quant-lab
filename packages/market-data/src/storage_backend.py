@@ -5,8 +5,8 @@ surface. Historically that surface was hardwired to TimescaleDB
 (:class:`~src.storage.TimeSeriesStorage`), which means a deploy needs an
 external Timescale instance (Render's managed Postgres can't host the
 ``timescaledb`` extension). This module captures that exact surface as a
-:class:`StorageBackend` protocol so alternative sinks — e.g. the file-based
-:class:`~src.duckdb_storage.DuckDBStorage` — can be dropped in interchangeably
+:class:`StorageBackend` protocol so alternative sinks (e.g. the file-based
+:class:`~src.duckdb_storage.DuckDBStorage`) can be dropped in interchangeably
 with zero external infra.
 
 Both implementations expose the identical normalized schema:

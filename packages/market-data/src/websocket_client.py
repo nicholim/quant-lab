@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 # A connection that stays open at least this long has survived a full ping/pong
 # keepalive cycle (ping_interval=20 + ping_timeout=10) and is treated as healthy
-# even if it never delivered an application message — e.g. a quiet, low-volume
+# even if it never delivered an application message, e.g. a quiet, low-volume
 # stream. Dropping after this point should not count against the retry budget.
 _STABLE_CONNECTION_SECONDS = 60
 

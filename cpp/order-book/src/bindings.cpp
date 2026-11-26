@@ -2,7 +2,7 @@
 //
 // Exposes the core types (Order / Trade / DepthLevel), the Side / OrderType /
 // TimeInForce enums, and the OrderBook + MatchingEngine classes so the engine
-// can be driven directly from Python — submit MARKET/LIMIT orders with any
+// can be driven directly from Python: submit MARKET/LIMIT orders with any
 // GTC/IOC/FOK/POST_ONLY time-in-force and read back fills + book state without
 // parsing demo stdout.
 //

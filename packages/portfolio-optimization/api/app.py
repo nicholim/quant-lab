@@ -3,7 +3,7 @@
 This module is a *demo surface* for hosting on Render. It does **not** reimplement
 any optimization logic: it constructs a ``PortfolioOptimizer`` and drives it through
 the same injected-returns contract the backtesting-framework uses
-(``OptimizationRebalanceStrategy``) — set ``.returns`` / ``.mean_returns`` /
+(``OptimizationRebalanceStrategy``): set ``.returns`` / ``.mean_returns`` /
 ``.cov_matrix`` and call an existing ``optimize_*`` method.
 
 Run locally:
@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 from portfolio_optimization_engine.optimizer import PortfolioOptimizer
 
 app = FastAPI(
-    title="Portfolio Optimization Engine — Demo API",
+    title="Portfolio Optimization Engine: Demo API",
     description=(
         "Thin demo wrapper over the PortfolioOptimizer public API "
         "(Modern Portfolio Theory: max Sharpe, min volatility, risk parity, "
@@ -457,7 +457,7 @@ def optimize_bl(req: BlackLittermanRequest) -> BlackLittermanResponse:
 
     Builds the market-implied equilibrium prior (``Pi = delta * Sigma @ w_mkt``,
     equal-weight ``w_mkt`` by default), blends in any supplied views to form the
-    posterior expected returns, then max-Sharpe optimizes on the posterior — all
+    posterior expected returns, then max-Sharpe optimizes on the posterior, all
     via the existing ``PortfolioOptimizer.optimize_black_litterman`` (no logic
     duplicated). With NO views the posterior equals the prior, so the allocation
     is the equilibrium-prior max-Sharpe portfolio.

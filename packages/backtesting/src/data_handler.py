@@ -113,7 +113,7 @@ class _InMemoryDataHandler(DataHandler):
     produce byte-identical bar windowing, no-look-ahead resampling and next-open
     fills. Subclasses only implement :meth:`fetch`, which must populate
     ``self._data`` (a ``{ticker: OHLCV DataFrame}`` mapping) and set
-    ``self._total_bars`` — typically by calling :meth:`_finalize_data`.
+    ``self._total_bars``, typically by calling :meth:`_finalize_data`.
     """
 
     def __init__(self, tickers: list[str], start_date: str, end_date: str):
@@ -172,7 +172,7 @@ class _InMemoryDataHandler(DataHandler):
         }
 
     def get_next_open(self, symbol: str) -> float:
-        """Return the NEXT bar's open price — the realistic fill price.
+        """Return the NEXT bar's open price (the realistic fill price).
 
         A signal is decided from the current bar's close; the order can only be
         executed at the next bar's open. Returns 0.0 when there is no next bar
@@ -270,7 +270,7 @@ class DataFrameDataHandler(_InMemoryDataHandler):
 
 
 class CSVDataHandler(_InMemoryDataHandler):
-    """Data handler that loads OHLCV from CSV file(s) — no network, no yfinance.
+    """Data handler that loads OHLCV from CSV file(s); no network, no yfinance.
 
     Two conventions are supported:
 

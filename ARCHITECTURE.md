@@ -1,6 +1,6 @@
 # Architecture
 
-How the quant monorepo fits together — the projects, the one cross-package
+How the quant monorepo fits together: the projects, the one cross-package
 dependency, the data flow through each runnable app, and where it deploys. This
 is the "read me first if you just joined the team" document.
 
@@ -52,7 +52,7 @@ graph TD
 > optimizer (`OptimizationRebalanceStrategy`) and re-uses its `metrics` module.
 > In the monorepo this is a co-located editable install (`-e
 > ../portfolio-optimization` in the backtester's `requirements.txt`), so it
-> resolves identically locally, in CI, and on Render — no git-URL install.
+> resolves identically locally, in CI, and on Render (no git-URL install).
 > `make setup` installs the optimizer **first** for exactly this reason.
 
 ---
@@ -63,10 +63,10 @@ graph TD
 |---|---|---|---|---|
 | `packages/portfolio-optimization` | MPT optimization (frontier, 7 objectives, HRP, Black-Litterman, Ledoit-Wolf, Monte Carlo) | `portfolio_optimization_engine/` (numpy/pandas/scipy) | `main.py` (CLI) · `api/app.py` (FastAPI) · `streamlit_app.py` (Streamlit) | PyPortfolioOpt, riskfolio-lib, skfolio, cvxpy |
 | `packages/backtesting` | Event-driven, next-open-fill multi-asset backtester with walk-forward MPT rebalancing | `src/` (pandas, DuckDB) | `main.py` (CLI) · `dashboard.py` (Dash) | backtrader, vectorbt, backtesting.py, zipline-reloaded |
-| `packages/market-data` | Async daemon: WS trades → normalize → Redis cache → DuckDB/Timescale store; `replay()` feeder | `src/` (asyncio, websockets, redis) | `main.py` (daemon) · `monitor.py` (Streamlit) | cryptofeed, ccxt-pro, ArcticDB |
+| `packages/market-data` | Async daemon: WS trades → normalize → Redis cache → DuckDB/Timescale store; `replay()` feeder | `src/` (asyncio, websockets, redis) | `main.py` (daemon) · `monitor.py` (Streamlit) | cryptofeed, ccxt, ArcticDB |
 | `packages/options-pricing` | Vanilla options: BSM, Black-76, CRR binomial (EU+AM), Greeks, IV solver, live chains | `src/` (NumPy/SciPy) | `main.py` (CLI) · `app.py` (Streamlit) | QuantLib, py_vollib, mibian |
 | `cpp/order-book` | C++17 price-time-priority limit-order-book matching engine + Python simulator via pybind11 | `src/*.cpp`, `python/orderbook/` | `src/main.cpp` (C++ demo) · `python/simulator.py` | ABIDES, mbt-gym |
-| `apps/showcase-site` | Static portfolio landing page presenting all projects | `index.html`, `src/main.js` (Vite) | `npm run dev` / `npm run build` | — |
+| `apps/showcase-site` | Static portfolio landing page presenting all projects | `index.html`, `src/main.js` (Vite) | `npm run dev` / `npm run build` | None |
 
 Each Python package owns its own `requirements.txt` / `pyproject.toml`, test
 suite, `README.md`, and `CONTRIBUTING.md`. Repo-wide tooling (LICENSE,
@@ -77,7 +77,7 @@ ruff/mypy config, pre-commit, CI, `render.yaml`, `netlify.toml`, the root
 
 ## Data flow per runnable app
 
-### market-data — ingestion daemon + read-only monitor
+### market-data: ingestion daemon + read-only monitor
 
 The daemon (`main.py`) is headless and write-side; the Streamlit `monitor.py` is
 a **read-only reader of the store** (it never opens a WebSocket).
@@ -89,7 +89,7 @@ graph LR
     AD --> NORM["TickNormalizer<br/>typed Trade + 1m OHLCV"]
     NORM --> REDIS["Redis<br/>latest price · pub/sub"]
     NORM --> BUF["Buffer / batch<br/>(MAX_BUFFER_SIZE cap)"]
-    BUF --> STORE["StorageBackend<br/>DuckDB (default) · Timescale"]
+    BUF --> STORE["StorageBackend<br/>DuckDB (demo setups) · Timescale (code default)"]
     STORE -->|"Pipeline.replay()"| MON["Streamlit monitor.py<br/>recent trades · OHLCV · chart"]
     STORE -->|"replay() feeder"| BTEST["backtests / research"]
 
@@ -103,9 +103,9 @@ graph LR
 The monitor builds the **same** `StorageBackend` the daemon uses (via
 `build_storage`) and pulls history through `Pipeline.replay()`. On a fresh clone
 the DuckDB file is usually empty, so it synthesizes a deterministic seeded
-sample and shows a clear "sample data" banner — it always renders something.
+sample and shows a clear "sample data" banner; it always renders something.
 
-### backtesting — event loop + Dash dashboard
+### backtesting: event loop + Dash dashboard
 
 ```mermaid
 graph LR
@@ -118,7 +118,7 @@ graph LR
     MET -->|"persist"| DB[("DuckDB run store")]
     ENG[["portfolio-optimization"]] -. "target weights" .-> STRAT
     ENG -. "shared metrics" .-> MET
-    MET --> DASH["Dash dashboard.py<br/>KPI cards · equity · drawdown"]
+    MET --> DASH["Dash dashboard.py<br/>out-of-sample KPIs · equity vs SPY · drawdown"]
 
     style DH fill:#3b82f6,color:#fff
     style STRAT fill:#8b5cf6,color:#fff
@@ -130,7 +130,7 @@ graph LR
     style DASH fill:#64748b,color:#fff
 ```
 
-### options-pricing — pricing core + Streamlit app
+### options-pricing: pricing core + Streamlit app
 
 ```mermaid
 graph LR
@@ -146,7 +146,7 @@ graph LR
     style CLI fill:#64748b,color:#fff
 ```
 
-### portfolio-optimization — optimizer with three front ends
+### portfolio-optimization: optimizer with three front ends
 
 ```mermaid
 graph LR
@@ -165,11 +165,11 @@ graph LR
     style ST fill:#64748b,color:#fff
 ```
 
-The Streamlit app and FastAPI demo are **demo surfaces** — they never reimplement
+The Streamlit app and FastAPI demo are **demo surfaces**: they never reimplement
 the math; every result flows through the same public API (the injected-returns
 contract the backtester uses), so the cross-package contract can't drift.
 
-### order-book — C++ engine driven from Python
+### order-book: C++ engine driven from Python
 
 ```mermaid
 graph LR
@@ -184,7 +184,7 @@ graph LR
 ```
 
 `python/simulator.py` drives the **real** compiled C++ engine through the
-`_orderbook` pybind11 module (re-exported via `python/orderbook/`) — not a Python
+`_orderbook` pybind11 module (re-exported via `python/orderbook/`), not a Python
 re-implementation. `benchmarks/bench.py` measures the engine through the same
 binding.
 
@@ -206,19 +206,13 @@ graph TD
         BTW["backtesting-dashboard<br/>web · gunicorn + Dash · :PORT"]
         OPW["options-pricing-calculator<br/>web · Streamlit · :PORT"]
         OAW["portfolio-optimization-api<br/>web · uvicorn FastAPI · :PORT"]
-        MDW["market-data-pipeline<br/>worker · Docker"]
-        KV["market-data-cache<br/>managed Key Value (Redis)"]
     end
 
-    MDW --> KV
-    MDW --> DUCK["DuckDB on container disk<br/>(ephemeral on free plan)"]
     SC -. "Live demo buttons" .-> BTW
     SC -. "Live demo buttons" .-> OPW
     SC -. "Live demo buttons" .-> OAW
 
     style SC fill:#64748b,color:#fff
-    style MDW fill:#06b6d4,color:#fff
-    style KV fill:#ef4444,color:#fff
     style OAW fill:#9467bd,color:#fff
 ```
 
@@ -227,25 +221,33 @@ graph TD
 | `backtesting-dashboard` | web (python) | `packages/backtesting` | `gunicorn dashboard:server` | `/` |
 | `options-pricing-calculator` | web (python) | `packages/options-pricing` | `streamlit run app.py` | `/_stcore/health` |
 | `portfolio-optimization-api` | web (python) | `packages/portfolio-optimization` | `uvicorn api.app:app` | `/health` |
-| `market-data-pipeline` | worker (docker) | `packages/market-data` | `Dockerfile` | — |
-| `market-data-cache` | keyValue (Redis) | — | — | — |
+
+The market-data worker and its Key Value (Redis) instance are **not deployed**:
+Render's free plan offers neither, so both blocks were removed from
+`render.yaml`. To run them on a paid plan, restore the blocks from
+`git show cb8cdf5^:render.yaml`.
 
 Deploy notes that keep every demo runnable with **no external database**:
 
-- **market-data worker** defaults to `STORAGE_BACKEND=duckdb` and needs only the
+- **market-data worker** (when restored): the blueprint sets
+  `STORAGE_BACKEND=duckdb` (the code default is `timescale`), so it needs only the
   managed Key Value (Redis) plus the container's writable disk (ephemeral on the
   free plan). External TimescaleDB is optional (`STORAGE_BACKEND=timescale` +
   `DATABASE_URL`).
-- **portfolio FastAPI demo** optimizes a returns matrix POSTed by the caller —
+- **portfolio FastAPI demo** optimizes a returns matrix POSTed by the caller:
   zero network fetch, deterministic by construction.
-- **options** and **backtesting** apps fetch live data (yfinance / Finnhub) but
-  ship bundled fixtures and `*_OFFLINE` flags so cloud egress limits never
-  hard-fail the demo. See each package's `DEPLOY.md`.
+- **options** and **backtesting** apps can fetch live data (yfinance / Finnhub),
+  but on Render both run with `*_OFFLINE=1`. The backtester uses bundled real
+  daily prices (Yahoo Finance, split and dividend adjusted) for AAPL, MSFT,
+  GOOGL, AMZN, JPM, GS and SPY, 2020 to 2024, rebuilt by
+  `scripts/build_sample_fixtures.py`; the options app uses a bundled sample
+  chain. See each package's `DEPLOY.md`.
 - The Netlify build runs `cd apps/showcase-site && npm ci && npm run build` and
   publishes `apps/showcase-site/dist`.
 
-The C++ order book is **not** a hosted service — a static visualization is
-embedded in the showcase (a WASM compile is future work).
+The C++ order book is **not** a hosted service. The showcase masthead shows a
+real depth snapshot exported from the engine by
+`apps/showcase-site/scripts/export_depth.py` (a WASM compile is future work).
 
 ---
 
@@ -261,14 +263,15 @@ embedded in the showcase (a WASM compile is future work).
 - **Why DuckDB as the demo default?** TimescaleDB needs a hosted PostgreSQL +
   extension that Render's free tier can't provide. A `StorageBackend` protocol
   lets the market-data daemon write the **same** normalized schema to either an
-  embedded DuckDB file (no external DB, no network) or Timescale. DuckDB is the
-  default so the pipeline — and its monitor — run end-to-end on a fresh clone and
-  on free cloud infra with zero setup. The backtester likewise persists every run
-  to an embedded DuckDB so strategy comparison is just SQL.
+  embedded DuckDB file (no external DB, no network) or Timescale. The demo setups
+  (docker compose, and the Render blueprint when the worker is deployed) use
+  DuckDB so the pipeline and its monitor run end-to-end on free infra with zero
+  setup; the code default stays `timescale`. The backtester likewise persists
+  dashboard and demo runs to an embedded DuckDB so strategy comparison is just SQL.
 - **Why the editable cross-package install?** The backtester needs the live
   optimizer source (for `OptimizationRebalanceStrategy`) and must share the exact
   `metrics` definitions. `-e ../portfolio-optimization` keeps a single source of
-  truth — a metrics-parity test enforces that the backtester's inline statistics
+  truth; a metrics-parity test enforces that the backtester's inline statistics
   agree with the standalone `metrics` functions, so the contract can't drift
   silently.
 - **Why one shared `.venv`?** `make setup` builds a single root `.venv` and

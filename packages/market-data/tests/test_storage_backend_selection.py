@@ -1,7 +1,7 @@
 """Tests that config selects the storage backend and the pipeline drives it.
 
 The pipeline is exercised end-to-end with the WS+Redis parts faked (in-memory),
-but with a REAL DuckDBStorage backend against a tmp_path DB file — proving the
+but with a REAL DuckDBStorage backend against a tmp_path DB file, proving the
 file sink works interchangeably with Timescale through the same surface and
 that nothing requires a running Postgres/Timescale.
 """

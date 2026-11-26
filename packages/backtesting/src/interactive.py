@@ -1,6 +1,6 @@
 """Interactive Bokeh charts for backtest results.
 
-Produces standalone, self-contained HTML files with pan/zoom/hover — useful for
+Produces standalone, self-contained HTML files with pan/zoom/hover, useful for
 exploring an equity curve and its drawdown without a notebook. Static matplotlib
 charts remain available in ``analytics``; this is the interactive alternative.
 """

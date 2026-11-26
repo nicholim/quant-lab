@@ -12,8 +12,8 @@ documentation, not a change.
 
 ## Why estimation matters
 
-Markowitz mean-variance optimization takes two inputs — a vector of expected
-returns $\mu$ and a covariance matrix $\Sigma$ — and returns the weights $w$
+Markowitz mean-variance optimization takes two inputs (a vector of expected
+returns $\mu$ and a covariance matrix $\Sigma$) and returns the weights $w$
 that maximize the risk-adjusted objective (e.g. maximize $w^\top\mu$ for a given
 $w^\top\Sigma w$). The textbook treats $\mu$ and $\Sigma$ as *known*. In
 practice they are **estimated** from a finite, noisy return sample, and the
@@ -24,7 +24,7 @@ maximizer"** (Michaud, 1989). The optimizer actively seeks out assets that
 *appear* to offer high return per unit of risk. Those are precisely the assets
 whose estimates were pushed up by lucky sampling noise, and the optimizer
 leverages into them. So the procedure systematically over-weights the most
-*over-estimated* assets and under-weights the most *under-estimated* ones — it
+*over-estimated* assets and under-weights the most *under-estimated* ones; it
 amplifies estimation error rather than averaging it out. The result is unstable,
 extreme, often negatively-correlated-with-truth allocations that look great
 in-sample and disappoint out-of-sample.
@@ -46,7 +46,7 @@ $n(n+1)/2$ free parameters estimated from $nT$ numbers. As the ratio $q = n/T$
 approaches 1, $S$ becomes nearly singular: its smallest eigenvalues are biased
 toward zero and its largest toward infinity, even when the *true* covariance is
 well-behaved. Mean-variance weights depend on $\Sigma^{-1}$, so the optimizer
-tilts violently into those artificially-small-variance eigen-directions — the
+tilts violently into those artificially-small-variance eigen-directions, the
 exact directions that are pure noise. When $n > T$ the sample covariance is
 outright singular and cannot be inverted at all.
 
@@ -68,7 +68,7 @@ applied by the optimizer afterward, not inside the estimators.
 ### EWMA / RiskMetrics
 
 The equally-weighted sample covariance implicitly assumes returns are
-identically distributed across the whole window — that volatility today equals
+identically distributed across the whole window: that volatility today equals
 volatility a year ago. Markets violate this badly: volatility **clusters** (calm
 and turbulent regimes persist) and the covariance structure drifts. The
 exponentially-weighted moving-average (EWMA) covariance addresses this by
@@ -89,7 +89,7 @@ The decay factor $\lambda = 0.94$ is the RiskMetrics daily default (J.P. Morgan,
 tracks the latest regime more aggressively. Note this is **not** the recursive
 RiskMetrics recursion $\sigma_t^2 = \lambda\sigma_{t-1}^2 + (1-\lambda)r_t^2$;
 the batch-weighted and recursive forms are both legitimate and asymptotically
-equivalent — the batch form re-normalizes a finite window so the weights sum
+equivalent; the batch form re-normalizes a finite window so the weights sum
 exactly to one, which is what is implemented here.
 
 **How to compute (this repo)**
@@ -101,7 +101,7 @@ cov = ewma_covariance(returns, lam=0.94)          # per-period (n, n) matrix
 cov = estimate_covariance(returns, "ewma", lam=0.94)
 ```
 
-### OAS — Oracle Approximating Shrinkage
+### OAS (Oracle Approximating Shrinkage)
 
 **Why shrinkage works.** The sample covariance $S$ is unbiased but
 high-variance; a structured *target* $F$ (here a scaled identity) is biased but
@@ -109,7 +109,7 @@ low-variance. A convex combination
 
 $$ \widehat\Sigma \;=\; (1-\rho)\,S + \rho\,F $$
 
-trades a little bias for a large reduction in variance — the classic
+trades a little bias for a large reduction in variance, the classic
 bias-variance tradeoff. Geometrically, shrinkage pulls the dispersed,
 noise-inflated eigenvalues of $S$ back toward their common mean: it lifts the
 artificially tiny eigenvalues (the ones the optimizer abuses) and pulls down the
@@ -118,7 +118,7 @@ estimate.
 
 The target used here is the **scaled identity** $F = \mu I$ with
 $\mu = \operatorname{tr}(S)/p$ (the average sample variance), where $p$ is the
-number of assets. This target assumes equal variances and zero correlations —
+number of assets. This target assumes equal variances and zero correlations:
 maximally structured, maximally biased, minimal variance.
 
 The intensity $\rho$ is chosen by the **OAS** closed form (Chen, Wiesel, Eldar &
@@ -134,8 +134,8 @@ $= (\operatorname{tr} S)^2$; `n` is $p$ (assets) and `T` is observations.
 **How OAS differs from Ledoit-Wolf.** Ledoit-Wolf (also in this module as
 `ledoit_wolf_shrinkage`) estimates the *asymptotically optimal* intensity that
 minimizes expected Frobenius distance to the true $\Sigma$. OAS instead
-**iteratively approximates the oracle** intensity — the intensity you would pick
-if you actually knew $\Sigma$ — and its closed form converges to that oracle
+**iteratively approximates the oracle** intensity (the intensity you would pick
+if you actually knew $\Sigma$) and its closed form converges to that oracle
 faster under Gaussian assumptions, which often makes it better in **small
 samples**. Ledoit-Wolf here also offers a richer `constant_correlation` target;
 OAS is hard-wired to the scaled identity.
@@ -159,7 +159,7 @@ indistinguishable from noise* and leave the signal untouched (López de Prado,
 
 The key result is the **Marchenko–Pastur distribution**: if returns were pure
 noise (a covariance equal to the identity), the eigenvalues of the empirical
-*correlation* matrix would not be all 1 — they would spread into a predictable
+*correlation* matrix would not be all 1; they would spread into a predictable
 "bulk" bounded above by
 
 $$ \lambda_+ \;=\; \sigma^2\left(1 + \sqrt{n/T}\right)^2, \qquad \sigma^2 = 1 \text{ for a correlation matrix}. $$
@@ -183,7 +183,7 @@ The procedure implemented here:
 Averaging the noise eigenvalues (rather than discarding them) keeps the matrix
 **trace-preserving and positive semi-definite** while removing the spurious
 dispersion the optimizer would otherwise exploit. Because it touches only the
-noise bulk, it cleans the matrix **without shrinking the signal** — its main
+noise bulk, it cleans the matrix **without shrinking the signal**, its main
 advantage over uniform shrinkage. It requires $T > n$ (more periods than assets)
 so the bulk edge is well-defined and the correlation matrix is full-rank.
 
@@ -228,7 +228,7 @@ mu = estimate_mean(returns, "ewma", lam=0.94)
 ### James–Stein shrinkage
 
 Here is one of the genuine surprises of statistics. The sample mean is the
-maximum-likelihood, unbiased estimator of $\mu$ — and yet **Stein's paradox**
+maximum-likelihood, unbiased estimator of $\mu$, and yet **Stein's paradox**
 (James & Stein, 1961) says that in **three or more dimensions** it is
 *inadmissible*: there exists another estimator with uniformly lower total
 mean-squared error, regardless of the true $\mu$. The trick is to **shrink** all
@@ -261,8 +261,8 @@ spread, the spread is likely real signal, so $s\to 0$ and we trust the sample
 means.
 
 **Why $(p-3)$ and not the classic $(p-2)$.** The textbook James-Stein constant
-is $(p-2)$ when shrinking toward a *fixed, known* point. Here the target — the
-grand mean — is itself **estimated from the data**, which costs one additional
+is $(p-2)$ when shrinking toward a *fixed, known* point. Here the target (the
+grand mean) is itself **estimated from the data**, which costs one additional
 degree of freedom. The Efron-Morris adjustment for shrinking toward an
 estimated common mean is therefore $(p-3)$, and the dominance result needs
 $p \ge 3$. The code returns the plain sample mean when $n < 3$.
@@ -281,7 +281,7 @@ mu = estimate_mean(returns, "james_stein")
 ## Risk attribution (Euler / marginal risk decomposition)
 
 Once a portfolio is built, a natural question is: **where is my risk coming
-from?** The answer is not simply "the largest weights" — a small position in a
+from?** The answer is not simply "the largest weights": a small position in a
 highly-correlated, high-volatility asset can dominate the risk budget. The
 principled decomposition uses Euler's theorem.
 
@@ -294,12 +294,12 @@ $$ \sigma_p \;=\; \sum_i w_i\,\frac{\partial \sigma_p}{\partial w_i}. $$
 
 This gives an **exact, additive** decomposition. Define:
 
-- **Marginal contribution to risk** — how much $\sigma_p$ changes per unit
+- **Marginal contribution to risk**: how much $\sigma_p$ changes per unit
   increase in $w_i$:
   $$ \text{MCR}_i \;=\; \frac{\partial \sigma_p}{\partial w_i} \;=\; \frac{(\Sigma w)_i}{\sigma_p}. $$
-- **Component contribution to risk** — asset $i$'s actual share of the risk:
+- **Component contribution to risk**: asset $i$'s actual share of the risk:
   $$ \text{CCR}_i \;=\; w_i\cdot\text{MCR}_i, \qquad \sum_i \text{CCR}_i = \sigma_p \;\;(\text{Euler, exactly}). $$
-- **Percentage risk** — the normalized share, summing to 1:
+- **Percentage risk**: the normalized share, summing to 1:
   $$ \text{pct\_risk}_i \;=\; \frac{\text{CCR}_i}{\sigma_p}, \qquad \sum_i \text{pct\_risk}_i = 1. $$
 
 Because the CCRs sum *exactly* to total volatility (not approximately), this is
@@ -334,7 +334,7 @@ the group `mcr` is reported as the value-weighted figure (so group
 
 Every estimator above is strictly **opt-in**. With no arguments,
 `PortfolioOptimizer.calculate_returns()` uses the plain sample mean
-(`returns.mean() * 252`) and plain sample covariance (`returns.cov() * 252`) —
+(`returns.mean() * 252`) and plain sample covariance (`returns.cov() * 252`),
 **byte-identical** to the pre-existing path, which preserves metrics parity with
 the backtester. The robust estimators are selected explicitly:
 
@@ -362,7 +362,7 @@ shrinkage/OAS estimator runs, the chosen intensity is stored on
 - Chopra, V. K., & Ziemba, W. T. (1993). *The Effect of Errors in Means,
   Variances, and Covariances on Optimal Portfolio Choice.* Journal of Portfolio
   Management, 19(2), 6–11.
-- Efron, B., & Morris, C. (1973). *Stein's Estimation Rule and Its Competitors —
+- Efron, B., & Morris, C. (1973). *Stein's Estimation Rule and Its Competitors:
   An Empirical Bayes Approach.* Journal of the American Statistical Association,
   68(341), 117–130.
 - James, W., & Stein, C. (1961). *Estimation with Quadratic Loss.* Proceedings
@@ -383,5 +383,5 @@ shrinkage/OAS estimator runs, the chosen intensity is stored on
   Some Sets of Random Matrices.* Mathematics of the USSR-Sbornik, 1(4), 457–483.
 - Michaud, R. O. (1989). *The Markowitz Optimization Enigma: Is "Optimized"
   Optimal?* Financial Analysts Journal, 45(1), 31–42.
-- J.P. Morgan / Reuters (1996). *RiskMetrics — Technical Document* (4th ed.).
+- J.P. Morgan / Reuters (1996). *RiskMetrics: Technical Document* (4th ed.).
   (EWMA covariance, $\lambda = 0.94$ daily default.)

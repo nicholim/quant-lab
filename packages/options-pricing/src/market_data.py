@@ -141,7 +141,7 @@ def _warn_finnhub_auth_once(status_code: int) -> None:
     _finnhub_auth_warned = True
     _logger.warning(
         "FINNHUB_API_KEY is set but Finnhub rejected it (HTTP %d). Falling back "
-        "to yfinance for spot quotes. Check the key value — it must be the raw "
+        "to yfinance for spot quotes. Check the key value: it must be the raw "
         "token with no surrounding quotes and no 'FINNHUB_API_KEY=' prefix.",
         status_code,
     )

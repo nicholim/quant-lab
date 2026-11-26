@@ -235,7 +235,7 @@ class TestHigherOrderGreeks:
         assert vanna(S, K, T, r, sigma) == pytest.approx(num, abs=1e-4)
 
     def test_vanna_equals_ddelta_dsigma(self):
-        # vanna = d(delta)/d(sigma) — the other cross-derivative it equals.
+        # vanna = d(delta)/d(sigma), the other cross-derivative it equals.
         S, K, T, r, sigma = 110, 100, 0.75, 0.03, 0.3
         h = 1e-5
         num = (delta(S, K, T, r, sigma + h, "call") - delta(S, K, T, r, sigma - h, "call")) / (

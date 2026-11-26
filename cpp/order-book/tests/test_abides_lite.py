@@ -8,7 +8,7 @@ matching engine:
    first can still hit the book *after* a fast agent that decides later);
 3. the whole run is **deterministic** under a fixed seed.
 
-All matching is done by the real C++ engine through the binding — these tests
+All matching is done by the real C++ engine through the binding; these tests
 never re-implement a book.
 """
 
@@ -19,7 +19,7 @@ import pytest
 
 pytest.importorskip(
     "orderbook",
-    reason="compiled _orderbook extension not built — run cmake --build build first",
+    reason="compiled _orderbook extension not built; run cmake --build build first",
 )
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -98,7 +98,7 @@ class TestKernelOrdering:
         assert result.n_orders == 1  # the 900 event is beyond the horizon
 
     def test_until_preserves_out_of_window_event_for_resume(self):
-        # The boundary event past `until` must NOT be consumed — a follow-up
+        # The boundary event past `until` must NOT be consumed; a follow-up
         # run with a later horizon must still process it (resumable kernel).
         k = SimulationKernel("AAPL", seed=0)
         buy = {"side": "BUY", "type": "LIMIT", "price": 1.0, "quantity": 1}
@@ -114,7 +114,7 @@ class TestKernelOrdering:
 
 
 # --------------------------------------------------------------------------
-# Latency reordering — the headline capability
+# Latency reordering: the headline capability
 # --------------------------------------------------------------------------
 
 

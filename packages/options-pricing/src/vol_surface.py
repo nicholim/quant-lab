@@ -13,7 +13,7 @@ parameters ``(a, b, rho, m, s)`` are calibrated per expiry with
 :func:`scipy.optimize.least_squares` on total variance.
 
 **Scope / honesty:** this is a smile *fit / interpolation* of the observed
-solved-IV surface — it minimizes squared total-variance residuals per slice.
+solved-IV surface: it minimizes squared total-variance residuals per slice.
 It is **not** guaranteed calendar- or butterfly-arbitrage-free: no
 cross-slice or convexity constraints are enforced beyond the standard SVI
 parameter bounds (``b >= 0``, ``|rho| < 1``, ``s > 0``). For an

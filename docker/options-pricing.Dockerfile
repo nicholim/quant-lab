@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Options-pricing Streamlit app — minimal image for the compose demo stack.
+# Options-pricing Streamlit app: minimal image for the compose demo stack.
 # Build context is the repo ROOT (so we can copy the package dir as-is).
 FROM python:3.11-slim
 

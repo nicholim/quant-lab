@@ -129,7 +129,7 @@ def test_app_shows_offline_banner_and_metrics():
     at = _run_app_offline()
     assert not at.exception
     # Offline banner is shown via st.info.
-    assert any("Offline sample mode is ON" in str(el.value) for el in at.info)
+    assert any("Offline sample mode is on" in str(el.value) for el in at.info)
     # Calculator renders metric cards (Black-Scholes + the five Greeks).
     metric_labels = {m.label for m in at.metric}
     assert "Black-Scholes" in metric_labels

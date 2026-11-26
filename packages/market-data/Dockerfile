@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Real-Time Market Data Pipeline — streaming ingestion daemon (background worker).
+# Real-Time Market Data Pipeline: streaming ingestion daemon (background worker).
 # Not a web service: it consumes a websocket feed and writes to Redis + TimescaleDB.
 
 FROM python:3.11-slim

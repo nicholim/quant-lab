@@ -1,7 +1,7 @@
 """End-to-end: the simulator drives the REAL C++ engine via the binding.
 
 These tests prove the Python simulation layer is wired onto the compiled
-``orderbook`` matching engine — order flow is generated, submitted through
+``orderbook`` matching engine: order flow is generated, submitted through
 ``OrderBook.add_order``, and the collected output (trades, spread, depth) is
 genuine engine state. They also exercise the visualizer rendering that real
 output headless (matplotlib Agg).
@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 pytest.importorskip(
     "orderbook",
-    reason="compiled _orderbook extension not built — run cmake --build build first",
+    reason="compiled _orderbook extension not built; run cmake --build build first",
 )
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

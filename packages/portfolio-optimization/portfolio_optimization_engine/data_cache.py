@@ -75,8 +75,12 @@ def _load_sample_prices() -> pd.DataFrame:
     return pd.read_csv(_SAMPLE_PRICES_PATH, index_col=0, parse_dates=True)
 
 
-def _offline_close_prices(tickers) -> pd.DataFrame | pd.Series:
+def _offline_close_prices(tickers, start=None, end=None) -> pd.DataFrame | pd.Series:
     """Serve close prices for ``tickers`` from the bundled fixture.
+
+    The fixture holds real adjusted closes for 2020-2024 (rebuilt by
+    scripts/build_sample_fixtures.py). Rows are sliced to ``[start, end)`` to
+    match yfinance's exclusive ``end`` so offline runs honor the requested window.
 
     Mirrors yfinance's shape: a Series for a single ticker, a DataFrame for many.
     Tickers absent from the fixture raise :class:`MarketDataError` so the offline
@@ -90,6 +94,12 @@ def _offline_close_prices(tickers) -> pd.DataFrame | pd.Series:
             f"Tickers {missing} not in offline fixture (have {list(sample.columns)})"
         )
     prices = sample[wanted].copy()
+    if start is not None:
+        prices = prices[prices.index >= pd.Timestamp(start)]
+    if end is not None:
+        prices = prices[prices.index < pd.Timestamp(end)]
+    if prices.empty:
+        raise MarketDataError(f"Offline fixture has no rows in [{start}, {end})")
     if isinstance(tickers, str):
         return prices.iloc[:, 0]
     return prices
@@ -133,7 +143,7 @@ def fetch_close_prices(
     unchanged in shape.
     """
     if _offline_enabled(offline):
-        return _offline_close_prices(tickers)
+        return _offline_close_prices(tickers, start, end)
 
     last_exc: Exception | None = None
     for attempt in range(MAX_RETRIES):

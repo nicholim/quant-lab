@@ -1,6 +1,6 @@
 # Method documentation
 
-Academic write-ups of the quantitative methods implemented across the monorepo —
+Academic write-ups of the quantitative methods implemented across the monorepo:
 what each method is, the mathematics and the reasoning behind it, how to compute
 it with the actual repo API, and honest limitations. Every formula here has been
 checked term-by-term against the primary source cited in each document.
@@ -17,7 +17,7 @@ checked term-by-term against the primary source cited in each document.
 
 These documents are deliberately precise about what is and isn't implemented:
 
-- **SABR** uses the Hagan asymptotic expansion — accurate near-the-money for
+- **SABR** uses the Hagan asymptotic expansion, accurate near-the-money for
   moderate maturities, **not** arbitrage-free in the deep wings; no negative-rate
   shift.
 - The **finite-difference** pricer is single-factor Black–Scholes only (no

@@ -7,7 +7,7 @@
 
 A collection of quantitative-finance projects in one repo: an event-driven
 backtester, an MPT portfolio optimizer, an options pricer, a real-time
-market-data ingestion daemon, and a C++ limit-order-book matching engine — plus
+market-data ingestion daemon, and a C++ limit-order-book matching engine, plus
 a static showcase site.
 
 > **New here?** Read [`ARCHITECTURE.md`](ARCHITECTURE.md) for how it all fits
@@ -18,7 +18,7 @@ a static showcase site.
 
 ## Run it (one command)
 
-The root `Makefile` is self-documenting — run `make` (or `make help`) to list
+The root `Makefile` is self-documenting: run `make` (or `make help`) to list
 every target. One shared `.venv`, one command per app.
 
 ```bash
@@ -40,10 +40,10 @@ Prefer containers? The whole stack runs with no local Python:
 ```bash
 docker compose up --build    # or: make docker-up
 # 8501 options · 8050 backtesting · 8000 portfolio-api · 6379 redis
-# market-data runs as a worker (STORAGE_BACKEND=duckdb — no external DB needed)
+# market-data runs as a worker (STORAGE_BACKEND=duckdb, no external DB needed)
 ```
 
-Or open the repo in a **dev container / GitHub Codespace** — `.devcontainer/`
+Or open the repo in a **dev container / GitHub Codespace**: `.devcontainer/`
 provisions Python 3.11 + the C++ toolchain + Node and runs `make setup` on create.
 
 Full walkthrough (including what each UI shows): [`docs/getting-started.md`](docs/getting-started.md).
@@ -77,7 +77,7 @@ Each project keeps its own `README.md`, `requirements.txt`/`pyproject.toml`, and
 `packages/backtesting` depends on `packages/portfolio-optimization` (its
 `OptimizationRebalanceStrategy` calls the optimizer, and both share the
 `metrics` module as the single source of truth for Sharpe/Sortino/drawdown). In
-this monorepo that's a co-located editable install — `requirements.txt` carries
+this monorepo that's a co-located editable install: `requirements.txt` carries
 `-e ../portfolio-optimization`, which resolves the same way locally, in CI, and
 on Render.
 
@@ -113,20 +113,20 @@ cd apps/showcase-site && npm ci && npm run build
 
 ## Deploy
 
-- **Render** (`render.yaml`): one blueprint defines all runnable services
-  (backtesting Dash app, options Streamlit app, portfolio FastAPI demo, and the
-  market-data Docker worker), each scoped with `rootDir`. The blueprint is tuned
-  so every demo runs with **no external database**:
-  - The **market-data worker** defaults to `STORAGE_BACKEND=duckdb` and needs
-    only the managed Key Value (Redis) — wired in the blueprint — plus the
-    container's writable disk (ephemeral on the free plan). External TimescaleDB
-    is now **optional**: set `STORAGE_BACKEND=timescale` + `DATABASE_URL` only if
-    you want durable Timescale storage.
+- **Render** (`render.yaml`): one blueprint defines the hosted web services
+  (backtesting Dash app, options Streamlit app, portfolio FastAPI demo), each
+  scoped with `rootDir`, and every demo runs with **no external database**:
+  - The **market-data worker** and its Key Value (Redis) are **not deployed**:
+    Render's free plan offers neither. Restore them from
+    `git show cb8cdf5^:render.yaml` on a paid plan; that blueprint sets
+    `STORAGE_BACKEND=duckdb` (the code default is `timescale`), so it needs only
+    Redis plus the container's writable disk.
   - The **portfolio FastAPI demo** optimizes a returns matrix POSTed by the
     caller, so it does no network fetch.
-  - The **options** and **backtesting** apps fetch live market data (yfinance /
-    Finnhub) but ship bundled fixtures and `*_OFFLINE` flags so cloud egress
-    limits never hard-fail the demo — see each package's `DEPLOY.md`.
+  - The **options** and **backtesting** apps can fetch live market data
+    (yfinance / Finnhub), but run offline on Render (`*_OFFLINE=1`): bundled real
+    daily prices for 2020 to 2024 for the backtester, a bundled sample chain for
+    options. See each package's `DEPLOY.md`.
 - **Netlify** (`netlify.toml`): builds and publishes `apps/showcase-site`.
 
 Secrets the user sets in the Render dashboard: `FINNHUB_API_KEY` (optional, for
@@ -136,4 +136,4 @@ and [`ARCHITECTURE.md`](ARCHITECTURE.md#deployment-topology) for the full topolo
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

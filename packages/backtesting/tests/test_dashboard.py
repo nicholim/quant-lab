@@ -6,8 +6,8 @@ Dash callbacks are awkward to unit-test, so we cover the testable seams:
   is a valid ``run_analysis`` objective, so the shared analysis path keeps
   resolving ``analysis["results"][key]``).
 * ``backtest_optimized`` threads its ``allow_short`` flag into the
-  ``Portfolio(allow_short=...)`` it builds — default off (long-only, unchanged),
-  on when requested — and routes the chosen objective (incl. ``hrp``) into
+  ``Portfolio(allow_short=...)`` it builds, default off (long-only, unchanged),
+  on when requested, and routes the chosen objective (incl. ``hrp``) into
   ``OptimizationRebalanceStrategy``.
 
 The optimization/analysis path is exercised against the optimizer package's own
@@ -102,10 +102,11 @@ def test_objective_options_cover_every_objective():
     options = dashboard.objective_options()
     values = {o["value"] for o in options}
     assert values == set(dashboard.OBJECTIVE_TO_KEY)
-    # hrp is surfaced as an acronym, the rest title-cased.
+    # Sentence-case display names; hrp stays an acronym.
     labels = {o["value"]: o["label"] for o in options}
     assert labels["hrp"] == "HRP"
-    assert labels["sharpe"] == "Sharpe"
+    assert labels["sharpe"] == "Max Sharpe"
+    assert labels["risk_parity"] == "Risk parity"
 
 
 def test_headline_cards_render_four_kpis_with_sign_tone():
@@ -119,7 +120,7 @@ def test_headline_cards_render_four_kpis_with_sign_tone():
     leaves = [c for c in _walk(cards) if getattr(c, "className", "") == "metric-card"]
     assert len(leaves) == 4
     classes = _classnames(cards)
-    # Positive total return is toned green, drawdown red — number formatting applied.
+    # Positive total return is toned green, drawdown red; number formatting applied.
     assert "metric-card__value--pos" in classes
     assert "metric-card__value--neg" in classes
 
@@ -146,6 +147,16 @@ def test_marker_covers_every_objective():
     # should still have an explicit marker symbol so the legend is consistent.
     for key in dashboard.OBJECTIVE_TO_KEY.values():
         assert key in dashboard._MARKER_SYMBOL
+
+
+def test_every_analysis_result_has_label_and_marker():
+    # The frontier plots every objective run_analysis returns (not only the
+    # dropdown ones), so each needs a display name and its own marker shape.
+    results = [k for k in _OBJECTIVE_METHODS if k != "all"]
+    for key in results:
+        assert key in dashboard.RESULT_LABELS, key
+        assert key in dashboard._MARKER_SYMBOL, key
+    assert len({dashboard._MARKER_SYMBOL[k] for k in results}) == len(results)
 
 
 class _CapturingBacktest:
@@ -226,3 +237,79 @@ def test_optimize_threads_offline_into_engine_config(monkeypatch):
     monkeypatch.setenv("BACKTESTING_OFFLINE", "1")
     dashboard.optimize(["AAPL", "MSFT"], "2020-01-01", "2024-01-01", 0.02, "sharpe")
     assert captured["offline"] is True
+
+
+def _walk_forward_analytics(benchmark=None):
+    """Equity that sits in cash for 4 bars (warm-up), then trades."""
+    import pandas as pd
+
+    from src.analytics import PerformanceAnalytics
+
+    idx = pd.date_range("2021-01-01", periods=8, freq="B")
+    equity = [100_000, 100_000, 100_000, 100_000, 101_000, 99_000, 102_000, 104_000]
+    cash = [100_000, 100_000, 100_000, 100_000, 1_000, 1_000, 1_000, 1_000]
+    eq = pd.DataFrame({"equity": equity, "cash": cash}, index=idx)
+    trades = pd.DataFrame(columns=["timestamp", "symbol", "direction", "quantity", "price"])
+    return PerformanceAnalytics(eq, trades, benchmark_returns=benchmark)
+
+
+def test_out_of_sample_starts_at_last_all_cash_bar():
+    analytics = _walk_forward_analytics()
+    oos, start = dashboard.out_of_sample(analytics)
+    # First invested bar is index 4, so the window opens on the cash bar before it.
+    assert start == analytics.equity.index[3]
+    assert oos.equity.index[0] == start
+    # Warm-up bars are flat, so total return is unchanged by the trim...
+    assert abs(oos.total_return() - analytics.total_return()) < 1e-12
+    # ...but the zero-return warm-up no longer dilutes the return series.
+    assert len(oos.returns) == len(analytics.returns) - 3
+
+
+def test_out_of_sample_never_traded_returns_original():
+    import pandas as pd
+
+    from src.analytics import PerformanceAnalytics
+
+    idx = pd.date_range("2021-01-01", periods=5, freq="B")
+    eq = pd.DataFrame({"equity": [100_000.0] * 5, "cash": [100_000.0] * 5}, index=idx)
+    analytics = PerformanceAnalytics(eq, pd.DataFrame())
+    oos, start = dashboard.out_of_sample(analytics)
+    assert start is None
+    assert oos is analytics
+
+
+def test_headline_total_return_compares_to_benchmark():
+    import pandas as pd
+
+    idx = pd.date_range("2021-01-01", periods=8, freq="B")
+    bench = pd.Series([0.0, 0.0, 0.0, 0.0, 0.01, 0.01, 0.0, 0.0], index=idx).iloc[1:]
+    oos, _ = dashboard.out_of_sample(_walk_forward_analytics(benchmark=bench))
+    # Only benchmark returns after the OOS start are kept: (1.01 * 1.01) - 1.
+    assert abs(dashboard.benchmark_total_return(oos) - 0.0201) < 1e-9
+    cards = dashboard.headline_cards(oos)
+    notes = [c for c in _walk(cards) if getattr(c, "className", "") == "metric-card__note"]
+    assert len(notes) == 1
+    assert notes[0].children == "SPY +2.01% over the same period"
+
+
+def test_equity_figure_adds_benchmark_and_warmup_band():
+    import pandas as pd
+
+    idx = pd.date_range("2021-01-01", periods=8, freq="B")
+    bench = pd.Series(0.001, index=idx[1:])
+    analytics = _walk_forward_analytics(benchmark=bench)
+    _, start = dashboard.out_of_sample(analytics)
+    fig = dashboard.equity_figure(analytics, start)
+    names = [t.name for t in fig.data]
+    assert names == ["Strategy", "SPY buy and hold"]
+    # SPY is rebased to the strategy's capital at the OOS start.
+    assert fig.data[1].y[0] == 100_000
+    assert len(fig.layout.shapes) == 1
+
+
+def test_default_run_is_risk_parity_over_full_fixture():
+    app = dashboard.build_app()
+    comps = {getattr(c, "id", None): c for c in _walk(app.layout)}
+    assert comps["objective"].value == "risk_parity"
+    assert comps["start"].value == "2020-01-01"
+    assert comps["end"].value == "2025-01-01"

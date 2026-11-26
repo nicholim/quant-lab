@@ -4,22 +4,22 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
-[![Tests](https://img.shields.io/badge/tests-248%20passing-brightgreen.svg)](tests/)
-[![Coverage](https://img.shields.io/badge/coverage-~89%25-brightgreen.svg)](pyproject.toml)
+[![Tests](https://img.shields.io/badge/tests-254%20passing-brightgreen.svg)](tests/)
+[![Coverage](https://img.shields.io/badge/coverage-~90%25-brightgreen.svg)](pyproject.toml)
 
-**A multi-asset, event-driven backtester that fills at the next bar's open, persists every run to DuckDB for SQL comparison, and runs walk-forward MPT-optimized portfolios out-of-sample.**
+**A multi-asset, event-driven backtester that fills at the next bar's open, persists dashboard and demo runs to DuckDB for SQL comparison, and runs walk-forward MPT-optimized portfolios out-of-sample.**
 
 ## Why this exists
 
 Most lightweight Python backtesters trade away realism for speed: they fill on the
 signal bar (look-ahead), test one instrument at a time, or vectorize the simulation so
 path-dependent logic (trailing stops, OCO brackets, margin) can't be expressed. This
-framework keeps a true per-event loop — Market → Signal → Order → Fill — so fills land at
+framework keeps a true per-event loop (Market → Signal → Order → Fill), so fills land at
 the **next bar's open**, position-by-position protective exits work, and the same engine
 that backtests a strategy also runs a **walk-forward MPT rebalancer** by calling the
-sibling [portfolio-optimization-engine](../portfolio-optimization-engine). Every run is
-written to an embedded DuckDB database, so comparing strategies, slicing trades, or
-auditing slippage is just SQL. It is meant as a readable, hackable research engine — not a
+sibling [portfolio-optimization-engine](../portfolio-optimization-engine). Dashboard and demo runs
+are written to an embedded DuckDB database, so comparing strategies, slicing trades, or
+auditing slippage is just SQL. It is meant as a readable, hackable research engine, not a
 broker-connected live-trading platform.
 
 ## Architecture
@@ -53,15 +53,15 @@ graph LR
 `Backtest.run()` (`src/backtest.py`) drives a single chronological pass. For each bar the
 `DataHandler` emits one `MarketEvent` per symbol, and the loop:
 
-1. **Mark to market** once per timestamp — record the equity snapshot (guarded so multiple
+1. **Mark to market** once per timestamp: record the equity snapshot (guarded so multiple
    per-symbol events on the same bar don't inject phantom zero-returns).
-2. **Fill resting orders** — any pending LIMIT/STOP is checked against this bar's high/low;
+2. **Fill resting orders**: any pending LIMIT/STOP is checked against this bar's high/low;
    filling one leg of an OCO/bracket cancels its siblings.
-3. **Protective exits** — per-position stop-loss / take-profit / trailing stops are
+3. **Protective exits**: per-position stop-loss / take-profit / trailing stops are
    evaluated on the close, before strategy signals.
 4. **Strategy** turns the bar into an optional `SignalEvent` (direction or target weight).
 5. **Portfolio** sizes the signal into an `OrderEvent` via the active `Sizer` (and rejects
-   sells when flat — long-only by default).
+   sells when flat, long-only by default).
 6. **Execution** fills the order at the **next bar's open**, applying slippage + commission,
    and returns a `FillEvent`.
 7. **Portfolio** applies the fill (cash, positions, leverage/margin interest).
@@ -83,45 +83,45 @@ to the engine's shared `metrics` module) and the run is persisted to DuckDB.
 
 ## Features
 
-- **Event-Driven Architecture** — Decoupled components communicating via typed events (Market, Signal, Order, Fill)
-- **DuckDB Data Store** — Local caching of market data (instant re-runs) + persistent backtest results with SQL query interface
-- **Strategy Library** — Built-in SMA crossover, z-score mean reversion, momentum, a **long/short cross-sectional momentum** demo (`LongShortMomentum`), and an **MPT walk-forward rebalancer** powered by the [portfolio-optimization-engine](../portfolio-optimization-engine)
-- **Long/short demo strategy** — `LongShortMomentum` ranks the universe each rebalance and goes LONG the top-K (`+w`) / SHORT the bottom-K (`-w`) via signed target weights — the strategy that actually exercises the `allow_short` path end-to-end (it does *not* route through the long-only optimizer). It is a **mechanics demonstration** of the short path: the engine has no borrow-fee / locate / hard-to-borrow model, so its short-leg P&L is idealized, not realistic. In a long-only portfolio the short leg is clamped to flat automatically
-- **MPT Integration** — `OptimizationRebalanceStrategy` re-optimizes target weights on a rolling window and executes them net of costs — an out-of-sample test of optimized portfolios. Supports seven objectives: `sharpe`, `min_vol`, `min_cvar`, `risk_parity`, `sortino`, and the target-constrained `max_return_target_vol` / `min_vol_target_return` (the last two take a `target` annual vol cap / minimum annual return)
-- **Realistic fills** — Orders fill at the **next bar's open**, not the signal bar's close (avoids the same-bar fill that overstates results)
-- **Shared metrics** — Sharpe/Sortino/drawdown come from the engine's `metrics` module, so this backtester and the optimizer report identical numbers for the same return series
-- **Commission & slippage model library** (`src/costs.py`) — pluggable `CommissionModel` (`PercentCommission` default, `PerShareCommission` with a per-trade minimum floor, `FixedCommission`) and `SlippageModel` (`PercentSlippage` default, `FixedBpsSlippage`), injected into `SimulatedExecution(commission_model=..., slippage_model=...)`. The original `commission_pct` / `slippage_pct` floats still work and are byte-identical when no model is supplied. Matches backtrader's common `CommInfoBase` PERC/FIXED/per-share + pluggable slippage cases (no borrow/financing model)
-- **Position Sizing** — Pluggable sizers: fixed-fractional, percent-of-equity, risk-based (vol-targeted), target-weight
-- **Order Types** — MARKET (next-open fill) plus resting LIMIT and STOP orders, with OCO/bracket groups (one fill cancels the siblings)
-- **Protective Exits** — Per-position stop-loss, take-profit, and trailing stops, checked every bar
-- **Parameter Optimization** — Grid-search any strategy with a Sharpe/return heatmap, persisted to DuckDB, plus a **Deflated Sharpe Ratio** column (Bailey & López de Prado) that corrects for multiple testing using the grid size as the trial count
-- **Performance Analytics** — Sharpe, Sortino, Calmar ratios, max drawdown, duration, profit factor, the **Probabilistic Sharpe Ratio** (probability the true Sharpe beats a benchmark given series length, skew, kurtosis), and **beta/alpha vs a benchmark**
-- **Trade-level analytics** — avg win/loss, expectancy, payoff ratio, average holding period, exposure time (% of bars in market), and per-round-trip MAE/MFE (max adverse/favorable excursion), all derived post-hoc from the FIFO round trips and equity path
-- **Cross-Strategy Comparison** — SQL queries across all historical backtest runs
-- **Parquet Export** — Export any table to Parquet for external analysis
-- **Visualization** — Static matplotlib (equity curve, drawdown, monthly heatmap) plus **interactive Bokeh** charts (pan/zoom/hover) exported to standalone HTML
-- **Multi-timeframe** — Strategies can read resampled higher-timeframe (weekly/monthly) bars without look-ahead
-- **Margin / leverage** — Optional leverage cap with buying-power-constrained sizing and daily margin interest on borrowed cash
-- **Short selling (opt-in)** — `Portfolio(allow_short=True)` lets positions go negative: selling beyond flat opens a short (credits cash), buying covers it (debits cash). Positions carry signed quantities, mark to market inversely, get short-side stop/take-profit/trailing exits, and round-trip P&L is matched with signed FIFO (sold-high/covered-low is a profit). Defaults **off** — long-only is byte-identical to before
+- **Event-Driven Architecture**: Decoupled components communicating via typed events (Market, Signal, Order, Fill)
+- **DuckDB Data Store**: Local caching of market data (instant re-runs) + persistent backtest results with SQL query interface
+- **Strategy Library**: Built-in SMA crossover, z-score mean reversion, momentum, a **long/short cross-sectional momentum** demo (`LongShortMomentum`), and an **MPT walk-forward rebalancer** powered by the [portfolio-optimization-engine](../portfolio-optimization-engine)
+- **Long/short demo strategy**: `LongShortMomentum` ranks the universe each rebalance and goes LONG the top-K (`+w`) / SHORT the bottom-K (`-w`) via signed target weights, the strategy that actually exercises the `allow_short` path end-to-end (it does *not* route through the long-only optimizer). It is a **mechanics demonstration** of the short path: the engine has no borrow-fee / locate / hard-to-borrow model, so its short-leg P&L is idealized, not realistic. In a long-only portfolio the short leg is clamped to flat automatically
+- **MPT Integration**: `OptimizationRebalanceStrategy` re-optimizes target weights on a rolling window and executes them net of costs, an out-of-sample test of optimized portfolios. Supports seven objectives: `sharpe`, `min_vol`, `min_cvar`, `risk_parity`, `sortino`, and the target-constrained `max_return_target_vol` / `min_vol_target_return` (the last two take a `target` annual vol cap / minimum annual return)
+- **Realistic fills**: Orders fill at the **next bar's open**, not the signal bar's close (avoids the same-bar fill that overstates results)
+- **Shared metrics**: Sharpe/Sortino/drawdown come from the engine's `metrics` module, so this backtester and the optimizer report identical numbers for the same return series
+- **Commission & slippage model library** (`src/costs.py`): pluggable `CommissionModel` (`PercentCommission` default, `PerShareCommission` with a per-trade minimum floor, `FixedCommission`) and `SlippageModel` (`PercentSlippage` default, `FixedBpsSlippage`), injected into `SimulatedExecution(commission_model=..., slippage_model=...)`. The original `commission_pct` / `slippage_pct` floats still work and are byte-identical when no model is supplied. Matches backtrader's common `CommInfoBase` PERC/FIXED/per-share + pluggable slippage cases (no borrow/financing model)
+- **Position Sizing**: Pluggable sizers: fixed-fractional, percent-of-equity, risk-based (vol-targeted), target-weight
+- **Order Types**: MARKET (next-open fill) plus resting LIMIT and STOP orders, with OCO/bracket groups (one fill cancels the siblings)
+- **Protective Exits**: Per-position stop-loss, take-profit, and trailing stops, checked every bar
+- **Parameter Optimization**: Grid-search any strategy with a Sharpe/return heatmap, persisted to DuckDB, plus a **Deflated Sharpe Ratio** column (Bailey & López de Prado) that corrects for multiple testing using the grid size as the trial count
+- **Performance Analytics**: Sharpe, Sortino, Calmar ratios, max drawdown, duration, profit factor, the **Probabilistic Sharpe Ratio** (probability the true Sharpe beats a benchmark given series length, skew, kurtosis), and **beta/alpha vs a benchmark**
+- **Trade-level analytics**: avg win/loss, expectancy, payoff ratio, average holding period, exposure time (% of bars in market), and per-round-trip MAE/MFE (max adverse/favorable excursion), all derived post-hoc from the FIFO round trips and equity path
+- **Cross-Strategy Comparison**: SQL queries across all historical backtest runs
+- **Parquet Export**: Export any table to Parquet for external analysis
+- **Visualization**: Static matplotlib (equity curve, drawdown, monthly heatmap) plus **interactive Bokeh** charts (pan/zoom/hover) exported to standalone HTML
+- **Multi-timeframe**: Strategies can read resampled higher-timeframe (weekly/monthly) bars without look-ahead
+- **Margin / leverage**: Optional leverage cap with buying-power-constrained sizing and daily margin interest on borrowed cash
+- **Short selling (opt-in)**: `Portfolio(allow_short=True)` lets positions go negative: selling beyond flat opens a short (credits cash), buying covers it (debits cash). Positions carry signed quantities, mark to market inversely, get short-side stop/take-profit/trailing exits, and round-trip P&L is matched with signed FIFO (sold-high/covered-low is a profit). Defaults **off**; long-only is byte-identical to before
 
 ## Technical Highlights
 
-- **Clean event-driven design** — Typed dataclass events (Market → Signal → Order → Fill) with ABC-based strategy/execution interfaces for easy extension
-- **Round-trip P&L matching** — Win rate and profit factor computed from actual FIFO-matched buy/sell pairs, not raw trade counts
-- **Long-only by default, short selling opt-in** — Portfolio rejects sell signals when flat (no accidental naked shorts); set `allow_short=True` to enable signed positions, short cash accounting, short-side exits, and signed-FIFO round-trip P&L
-- **DuckDB-backed caching** — First run downloads from yfinance, subsequent runs served instantly from local DuckDB store; no wasted API calls
-- **Resilient data fetch** — Beneath the DuckDB cache, `src/market_data.py` wraps yfinance with retry + exponential backoff on transient/rate-limit errors and a clear `MarketDataError`. An OFFLINE escape hatch (`offline=True` arg or `BACKTESTING_OFFLINE=1`) serves a bundled deterministic OHLCV fixture (`src/data/sample_ohlcv.csv`) so demos never hard-fail on cloud egress
-- **SQL query interface** — Cross-strategy comparison, slippage analysis, and custom queries against all historical backtest runs via `store.query(sql)`
-- **Parquet export** — One-line export of any table for use in external analytics tools (pandas, Spark, R)
+- **Clean event-driven design**: Typed dataclass events (Market → Signal → Order → Fill) with ABC-based strategy/execution interfaces for easy extension
+- **Round-trip P&L matching**: Win rate and profit factor computed from actual FIFO-matched buy/sell pairs, not raw trade counts
+- **Long-only by default, short selling opt-in**: Portfolio rejects sell signals when flat (no accidental naked shorts); set `allow_short=True` to enable signed positions, short cash accounting, short-side exits, and signed-FIFO round-trip P&L
+- **DuckDB-backed caching**: First run downloads from yfinance, subsequent runs served instantly from local DuckDB store; no wasted API calls
+- **Resilient data fetch**: Beneath the DuckDB cache, `src/market_data.py` wraps yfinance with retry + exponential backoff on transient/rate-limit errors and a clear `MarketDataError`. An OFFLINE escape hatch (`offline=True` arg or `BACKTESTING_OFFLINE=1`) serves a bundled deterministic OHLCV fixture (`src/data/sample_ohlcv.csv`) so demos never hard-fail on cloud egress
+- **SQL query interface**: Cross-strategy comparison, slippage analysis, and custom queries against all historical backtest runs via `store.query(sql)`
+- **Parquet export**: One-line export of any table for use in external analytics tools (pandas, Spark, R)
 
 ## Tech Stack
 
 - **Python 3.10+**
-- **DuckDB** — Embedded analytical database for data caching and result persistence
-- **pandas / NumPy** — Data handling and numerical computation
-- **matplotlib / seaborn** — Charting, heatmaps
-- **yfinance** — Historical market data
-- **tabulate** — Formatted report output
+- **DuckDB**: Embedded analytical database for data caching and result persistence
+- **pandas / NumPy**: Data handling and numerical computation
+- **matplotlib / seaborn**: Charting, heatmaps
+- **yfinance**: Historical market data
+- **tabulate**: Formatted report output
 
 ## Quick Start
 
@@ -166,7 +166,7 @@ python main.py --strategy long_short --offline --tickers AAA BBB CCC
 | `--allow-short` | Enable native short selling (default off = long-only) |
 | `--data-source {yfinance,csv}` / `--data-csv PATH` | Load OHLCV from CSV instead of yfinance |
 | `--csv-combined` | Treat `--data-csv` as one combined file with a `symbol` column |
-| `--offline` | Use the bundled deterministic OHLCV fixture (= `BACKTESTING_OFFLINE=1`) |
+| `--offline` | Use the bundled fixture: real daily prices for AAPL, MSFT, GOOGL, AMZN, JPM, GS and SPY (2020 to 2024); other symbols get a synthetic series (= `BACKTESTING_OFFLINE=1`) |
 | `--objective` | Optimizer objective for `--strategy optimize` (incl. `hrp`) |
 | `--tickers`, `--start`, `--end`, `--capital`, `--lookback`, `--rebalance-freq`, `--target` | Universe / window knobs |
 
@@ -183,22 +183,26 @@ python dashboard.py
 ```
 
 `dashboard.py` is a unified [Plotly Dash](https://dash.plotly.com/) app spanning
-both repos: choose tickers / dates / objective in the sidebar, click **Run**, and
-it (1) optimizes the portfolio with the engine — efficient frontier, weights,
-Monte Carlo VaR/CVaR — then (2) runs a walk-forward rebalancing **backtest** of
-that objective and shows the equity curve, drawdown, and beta/alpha. The
+both packages. It runs the default analysis on load (risk parity on AAPL, MSFT,
+JPM and AMZN, 2020 to 2024); change tickers / dates / objective in the sidebar and
+click **Run analysis**. It (1) optimizes the portfolio with the engine (efficient
+frontier, weights, Monte Carlo VaR/CVaR), then (2) runs a walk-forward
+rebalancing **backtest** of that objective and shows one results page:
+out-of-sample KPIs (the 252-day lookback warm-up is excluded), equity against
+SPY buy-and-hold, the frontier with a ranked weights list, drawdown, and
+beta/alpha. The
 objective dropdown includes `hrp` (Hierarchical Risk Parity), and an **Allow
 short selling** checkbox (default off = long-only) threads into
 `Portfolio(allow_short=True)` for the backtest run. Everything else (`main.py`,
 the Python API) remains available; the dashboard is just an interactive front
 end over `run_analysis`, `Backtest`, and the Plotly figures.
 
-The UI is polished: a control panel, KPI summary cards, themed styling
-(`assets/dashboard.css`), and explicit loading and error states. Because the data
+Styling lives in `assets/dashboard.css` (paper, ink and one red accent shared
+with the showcase), with explicit loading and error states. Because the data
 layer **raises** (`MarketDataError`) on a failed yfinance fetch rather than
 silently serving a fixture, the dashboard surfaces that as an in-UI error instead
-of crashing — set `BACKTESTING_OFFLINE=1` to force the deterministic bundled
-fixture (see [DEPLOY.md](DEPLOY.md)).
+of crashing; set `BACKTESTING_OFFLINE=1` to force the bundled fixture of real
+2020 to 2024 prices (see [DEPLOY.md](DEPLOY.md)).
 
 > This framework depends on the [portfolio-optimization-engine](../portfolio-optimization-engine)
 > as a one-way dependency (backtester → engine). `requirements.txt` installs it in
@@ -232,7 +236,7 @@ Total Trades           62
 ==================================================
 
 ============================================================
-Strategy: Mean Reversion (z=2.0) — using DuckDB cache
+Strategy: Mean Reversion (z=2.0), using DuckDB cache
 ============================================================
 Fetching data...          ← instant, served from DuckDB cache
 Running backtest...
@@ -268,7 +272,7 @@ tool's **open-source** edition as of mid-2026.
 | Multi-asset / portfolio | Yes | Yes | Yes | **No** (single instrument) | Yes |
 | Fills at next bar's open | Yes (built-in) | Configurable (cheat-on-open off) | N/A (vectorized) | Next-bar open | Next-bar |
 | Resting LIMIT/STOP + OCO brackets | Yes | Yes | PRO-only expanded orders | Limited | Yes |
-| Per-position trailing/protective exits | Yes | Yes | Path-dependent stops are PRO | Basic SL/TP | Yes |
+| Per-position trailing/protective exits | Yes | Yes | SL/TP/trailing via `from_signals` | Basic SL/TP | Yes |
 | Short selling | **Yes (opt-in, signed FIFO)** | Yes | Yes | Yes | Yes |
 | Slippage + commission models | **Yes (pluggable: percent / per-share+min / fixed; percent / fixed-bps slippage)** | Yes (`CommInfoBase` PERC/FIXED/per-share + pluggable slippage) | Basic (fees/slippage scalars) | Basic | Yes (slippage + cost models) |
 | Walk-forward MPT optimization | **Yes** (calls optimizer engine) | DIY | DIY | DIY | DIY (Pyfolio/empyrical) |
@@ -285,11 +289,11 @@ Dash GUI.
 
 **What it intentionally does *not* do:** no live/paper broker integration (use backtrader or
 a zipline bridge for that), no intraday tick/L2 data, and no vectorized parameter sweeps at
-vectorbt's scale — the per-bar loop trades raw throughput for realism and introspection.
+vectorbt's scale; the per-bar loop trades raw throughput for realism and introspection.
 
 **Who it's for:** researchers who want a readable event-driven engine they can extend, who
 value auditable runs (every trade in DuckDB) and want to stress-test MPT-optimized
-portfolios net of costs — rather than a production trading stack.
+portfolios net of costs, rather than a production trading stack.
 
 > Ecosystem context: see [awesome-quant](https://github.com/wilsonfreitas/awesome-quant)
 > for the broader landscape of Python quant libraries.
@@ -298,7 +302,7 @@ portfolios net of costs — rather than a production trading stack.
 
 `benchmarks/throughput.py` measures end-to-end event-loop throughput on a deterministic
 synthetic random walk (no network, no DuckDB I/O) so the numbers are reproducible. One
-"event" is one `(bar, symbol)` pair — the unit the loop actually iterates over.
+"event" is one `(bar, symbol)` pair, the unit the loop actually iterates over.
 
 ```bash
 python benchmarks/throughput.py                          # 2520 bars x 5 symbols (~10y daily)
@@ -313,7 +317,7 @@ Measured on an Apple Silicon (arm64) laptop, CPython 3.12, SMA-crossover strateg
 | 5,040 bars × 1 symbol (~20y daily) | 5,040 | ~4,490 events/sec | ~1.1 s |
 
 This is a Python per-bar loop, so throughput is intentionally in the thousands-of-events/sec
-range — fine for daily multi-asset research, not for vectorized million-path sweeps (use
+range: fine for daily multi-asset research, not for vectorized million-path sweeps (use
 vectorbt for that). Re-run the script on your hardware for local numbers.
 
 ## Usage
@@ -345,7 +349,7 @@ analytics.plot_equity_curve()
 
 Both handlers produce byte-identical bar/event semantics to `YFinanceDataHandler`
 (same windowing, no-look-ahead resampling, next-open fills), so strategies,
-sizing, execution and analytics work unchanged — they just remove the hard
+sizing, execution and analytics work unchanged; they just remove the hard
 yfinance dependency for offline, custom or intraday data.
 
 ```python
@@ -386,7 +390,7 @@ store = DataStore("data/backtests.duckdb")
 # Compare all strategies
 store.compare_strategies()
 
-# Custom SQL — trades where drawdown exceeded threshold
+# Custom SQL: trades where drawdown exceeded threshold
 store.query("""
     SELECT r.strategy_name, t.symbol, t.direction, t.quantity, t.price
     FROM trades t
@@ -416,7 +420,7 @@ strategy = OptimizationRebalanceStrategy(
 ```
 
 Each rebalance calls the optimization engine on the trailing window (long-only, no
-look-ahead) and emits target-weight orders that execute net of slippage + commission —
+look-ahead) and emits target-weight orders that execute net of slippage + commission,
 the canonical "does MPT survive costs and drift?" experiment.
 
 ### Position Sizing & Protective Exits
@@ -450,7 +454,7 @@ carry signed quantities, so equity `= cash + Σ qty*price` marks a short to mark
 inversely (price falls → short gains). Protective exits invert for shorts
 (stop-loss fires when price *rises* above entry, take-profit when it *falls*),
 and `TargetWeightSizer` honors negative `target_weight`s. Round-trip P&L is then
-matched with **signed FIFO** — a short round trip (sell high, cover low) is a
+matched with **signed FIFO**: a short round trip (sell high, cover low) is a
 profit. The default `allow_short=False` keeps the engine long-only and
 byte-identical to prior versions: naked sells are clipped to flat and a SELL
 with no open long is dropped from trade analytics.
@@ -478,7 +482,7 @@ heatmap(results, x_param="short_window", y_param="long_window", metric="sharpe")
 Every combination is a normal backtest row in DuckDB, so you can also slice the
 grid with SQL via `store.query(...)`.
 
-**Walk-forward (out-of-sample) optimization** — the overfit-resistant version:
+**Walk-forward (out-of-sample) optimization**, the overfit-resistant version:
 optimize on a rolling in-sample window, then report performance only on the
 *following* out-of-sample window.
 
@@ -517,7 +521,7 @@ class MyStrategy(Strategy):
 
 ```
 backtesting-framework/
-├── main.py                # CLI entry point — runs strategies, compares via DuckDB
+├── main.py                # CLI entry point: runs strategies, compares via DuckDB
 ├── dashboard.py           # Unified Plotly Dash web UI (optimize + backtest)
 ├── requirements.txt
 ├── benchmarks/
@@ -583,7 +587,7 @@ own; the dashboard wires the two together end to end. See `DEPLOY.md` for hostin
 
 | Table | Purpose |
 |-------|---------|
-| `ohlcv` | Cached market data (symbol, date, OHLCV) — avoids re-downloading |
+| `ohlcv` | Cached market data (symbol, date, OHLCV); avoids re-downloading |
 | `backtest_runs` | One row per backtest: strategy, parameters, summary metrics |
 | `trades` | All executed trades linked to a run_id |
 | `equity_curve` | Time-series equity snapshots linked to a run_id |
@@ -595,4 +599,4 @@ branch + conventional-commit conventions.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

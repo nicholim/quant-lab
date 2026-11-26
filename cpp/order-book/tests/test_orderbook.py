@@ -1,7 +1,7 @@
 """Binding-driven tests: drive the C++ matching engine directly from Python.
 
 These import the compiled pybind11 `_orderbook` extension (via the `orderbook`
-re-export package) and submit orders / read book state in-process — replacing
+re-export package) and submit orders / read book state in-process, replacing
 the old subprocess-stdout-parsing approach against the `order_book_demo` binary.
 Build the extension first: `cmake -S . -B build && cmake --build build`.
 
@@ -14,7 +14,7 @@ import pytest
 
 pytest.importorskip(
     "orderbook",
-    reason="compiled _orderbook extension not built — run cmake --build build first",
+    reason="compiled _orderbook extension not built; run cmake --build build first",
 )
 
 from orderbook import (  # noqa: E402

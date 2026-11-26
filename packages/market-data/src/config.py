@@ -11,7 +11,7 @@ def _load_dotenv_once() -> None:
     (and any other config) be set via a ``.env`` in the working dir or a parent
     (mirrors the options-pricing ``_load_dotenv_once`` pattern). python-dotenv
     does NOT override variables already present in the environment, so an
-    exported (real) value always wins over ``.env``. Idempotent — repeated calls
+    exported (real) value always wins over ``.env``. Idempotent: repeated calls
     are no-ops, so re-importing config never re-clobbers a per-test environment.
     """
     global _dotenv_loaded
@@ -61,7 +61,7 @@ class Config:
     max_buffer_size: int = field(default_factory=lambda: int(os.getenv("MAX_BUFFER_SIZE", "1000")))
     # Which storage sink the pipeline persists to. "timescale" (default,
     # unchanged behavior) needs an external TimescaleDB; "duckdb" writes to a
-    # local file with no external DB or network — runnable on free/cloud infra.
+    # local file with no external DB or network, runnable on free/cloud infra.
     storage_backend: str = field(
         default_factory=lambda: os.getenv("STORAGE_BACKEND", "timescale").lower()
     )

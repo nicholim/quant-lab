@@ -9,7 +9,7 @@ not by submission order.
 Design (and why it lives in Python, not C++)
 --------------------------------------------
 The C++ ``OrderBook`` is the single source of truth for matching and stays
-completely untouched — this layer never re-implements price-time priority. It
+completely untouched: this layer never re-implements price-time priority. It
 only *schedules when* agent-generated orders reach the book and reads book
 state back through the existing binding. A Python layer is the most testable
 place for the event loop + agent strategies (seedable ``random``, trivially
@@ -19,7 +19,7 @@ existing ``simulator.py`` pattern that already drives the engine from Python.
 The kernel
 ----------
 ``SimulationKernel`` holds a min-heap **event queue** keyed by simulated
-timestamp (integer nanoseconds — no wall-clock). Events are processed strictly
+timestamp (integer nanoseconds, no wall-clock). Events are processed strictly
 in time order. Each agent has a configurable one-way **agent->exchange
 latency**; when an agent decides to act at time ``t`` it emits an order that is
 scheduled to *arrive* at the exchange at ``t + latency``. So if a slow agent
@@ -30,12 +30,12 @@ Agents
 ------
 ``Agent`` is a small interface. Two concrete agents are provided:
 
-* ``NoiseAgent`` — a zero-intelligence random trader (ABIDES' "ZI" archetype):
+* ``NoiseAgent``: a zero-intelligence random trader (ABIDES' "ZI" archetype):
   wakes on a timer and submits random buys/sells (marketable or resting limits).
-* ``MarketMakerAgent`` — quotes a symmetric bid/ask around the engine's current
+* ``MarketMakerAgent``: quotes a symmetric bid/ask around the engine's current
   mid (or a reference price when the book is one-sided), refreshing its quotes
   each wake-up.
-* ``AvellanedaStoikovAgent`` — a finite-horizon Avellaneda-Stoikov inventory-aware
+* ``AvellanedaStoikovAgent``: a finite-horizon Avellaneda-Stoikov inventory-aware
   market maker. It uses the A-S closed form only to *place* quotes around an
   inventory-skewed reservation price; whether they fill is decided by the real
   matching engine (NOT a stochastic fill-intensity model).
@@ -54,7 +54,7 @@ exchange-agent message bus, per-agent computation-time accounting, geography,
 or thousands-of-agents scale. It models the one capability that distinguishes a
 matching engine *simulator* from a bare matching engine: a discrete-event clock
 with agent->exchange latency. The Avellaneda-Stoikov maker uses A-S to *quote*,
-but it does NOT add any stochastic-intensity fill model — every fill (for every
+but it does NOT add any stochastic-intensity fill model: every fill (for every
 agent) comes only from the real C++ matching engine.
 
 Run it::
@@ -160,7 +160,7 @@ class NoiseAgent(Agent):
 
     On each wake-up it submits exactly one order: a random side, mostly resting
     limits placed near the current mid with a small chance of a marketable order
-    that crosses. It has no view or inventory target — pure noise flow that
+    that crosses. It has no view or inventory target: pure noise flow that
     builds depth and occasionally takes liquidity.
     """
 
@@ -226,7 +226,7 @@ class MarketMakerAgent(Agent):
     Each wake-up it cancels nothing (its prior quotes simply rest/age) and posts
     a fresh bid and ask ``half_spread`` away from the current mid (or the
     reference price when the book is one-sided/empty). It is deliberately naive:
-    no inventory skew, no Avellaneda-Stoikov reservation price — just a quoting
+    no inventory skew, no Avellaneda-Stoikov reservation price, just a quoting
     participant whose orders flow through the REAL engine like any other.
     """
 
@@ -262,7 +262,7 @@ class MarketMakerAgent(Agent):
         bid_px = round(mid - self.half_spread, 2)
         ask_px = round(mid + self.half_spread, 2)
         # POST_ONLY so the maker never accidentally takes liquidity (rejected if
-        # it would cross) — exercises the engine's post-only path too.
+        # it would cross), which exercises the engine's post-only path too.
         return [
             {
                 "symbol": self.symbol,
@@ -287,8 +287,8 @@ class AvellanedaStoikovAgent(Agent):
     """A finite-horizon Avellaneda-Stoikov market maker on the REAL engine.
 
     Implements the closed-form A-S (2008) inventory-aware quoting around a
-    reservation price, but — unlike model-based simulators (mbt-gym, the A-S
-    paper itself) — its fills come from the **real C++ price-time-priority
+    reservation price, but, unlike model-based simulators (mbt-gym, the A-S
+    paper itself), its fills come from the **real C++ price-time-priority
     matching engine**, not a stochastic fill-intensity model. We use A-S only to
     *place* quotes; whether they fill is decided by actual incoming flow.
 
@@ -299,7 +299,7 @@ class AvellanedaStoikovAgent(Agent):
     * bid = ``r - delta``, ask = ``r + delta``
 
     ``gamma`` (risk aversion) and ``k`` (order-book liquidity / fill-intensity
-    decay) are **user-supplied** — we deliberately do NOT auto-fit ``k`` from the
+    decay) are **user-supplied**; we deliberately do NOT auto-fit ``k`` from the
     book, because a robust online estimate is out of scope and silently fitting
     it would misrepresent the model. ``sigma`` (volatility) IS estimated online
     from the standard deviation of observed mid-prices.
@@ -470,12 +470,12 @@ class TapeRecord:
     the book, so downstream tooling can reconstruct the full event sequence with
     agent attribution:
 
-    * ``kind == TAPE_ORDER``  — an order reached the book. ``agent_id`` is the
+    * ``kind == TAPE_ORDER``:  an order reached the book. ``agent_id`` is the
       submitter (the *taker* if it crossed). ``order_id`` is the engine id.
-    * ``kind == TAPE_TRADE``  — a fill printed. ``taker_id`` is the aggressor's
+    * ``kind == TAPE_TRADE``:  a fill printed. ``taker_id`` is the aggressor's
       agent, ``maker_id`` the resting agent (either may be ``None`` if the order
       was injected directly rather than via an agent).
-    * ``kind == TAPE_CANCEL`` — a cancel request was processed. ``order_id`` is
+    * ``kind == TAPE_CANCEL``: a cancel request was processed. ``order_id`` is
       the target; ``quantity`` is 1 if it was removed, 0 if not found.
     """
 
@@ -492,7 +492,7 @@ class TapeRecord:
 
 @dataclass
 class KernelResult:
-    """Everything observable after a run — all engine state read via the binding."""
+    """Everything observable after a run (all engine state read via the binding)."""
 
     symbol: str
     arrivals: list[ArrivalRecord] = field(default_factory=list)
@@ -523,7 +523,7 @@ class SimulationKernel:
     """Discrete-event kernel driving agents into the REAL C++ matching engine.
 
     The kernel owns the simulated clock and the event queue. It never matches
-    orders itself — every ARRIVAL is submitted to a real ``orderbook.OrderBook``
+    orders itself; every ARRIVAL is submitted to a real ``orderbook.OrderBook``
     and the engine's returned fills are recorded. Agent->exchange latency is
     applied between an agent's WAKEUP (decision) and the corresponding ARRIVAL,
     so the book sees orders in latency-adjusted order.
@@ -723,7 +723,7 @@ class SimulationKernel:
         """Process events in simulated-time order until ``until`` / ``max_events``.
 
         Returns a :class:`KernelResult` whose every field is read off the live
-        engine — never a Python-side approximation.
+        engine, never a Python-side approximation.
         """
         processed = 0
         while self._queue:
@@ -731,7 +731,7 @@ class SimulationKernel:
                 break
             ev = heapq.heappop(self._queue)
             if until is not None and ev.time > until:
-                # The event is past the window — put it back so the kernel can
+                # The event is past the window; put it back so the kernel can
                 # be resumed with a later ``run(until=...)`` without losing it.
                 heapq.heappush(self._queue, ev)
                 break
@@ -827,7 +827,7 @@ def count_latency_reorderings(result: KernelResult) -> int:
     """How many arrivals landed out of *decision* order (a latency-reorder proxy).
 
     Counts adjacent arrival pairs where the later-arriving order was actually
-    decided earlier than its predecessor — i.e. arrival order != decision order,
+    decided earlier than its predecessor, i.e. arrival order != decision order,
     which can only happen because of differing agent->exchange latencies. A
     positive count is direct evidence the latency clock reordered the flow.
     """
@@ -850,7 +850,7 @@ def _build_mm_comparison_kernel(
     """Build a noise-flow kernel with ONE market maker: A-S or naive.
 
     Identical noise flow either way (same seed, same agent ids/latencies), so
-    the only difference between the two runs is the maker's quoting policy —
+    the only difference between the two runs is the maker's quoting policy,
     making the inventory-behaviour comparison apples-to-apples and deterministic.
     """
     kernel = SimulationKernel(symbol=symbol, seed=seed)

@@ -2,7 +2,7 @@
 latency, kernel fill-attribution, the Avellaneda-Stoikov maker, and the
 default-demo byte-parity guard.
 
-All matching is still done by the real C++ engine through the binding — these
+All matching is still done by the real C++ engine through the binding; these
 tests only verify the Python scheduling/attribution layer and the A-S quote
 math, never a re-implemented book.
 """
@@ -15,7 +15,7 @@ import pytest
 
 pytest.importorskip(
     "orderbook",
-    reason="compiled _orderbook extension not built — run cmake --build build first",
+    reason="compiled _orderbook extension not built; run cmake --build build first",
 )
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -131,7 +131,7 @@ class TestCancelLatency:
         # The later cancel found nothing left to remove.
         cancel = next(r for r in result.tape if r.kind == TAPE_CANCEL)
         assert cancel.time == 100
-        assert cancel.quantity == 0  # not found — already fully filled
+        assert cancel.quantity == 0  # not found: already fully filled
 
     def test_agent_emitted_cancel_routes_with_latency(self):
         k = SimulationKernel("AAPL", seed=0)

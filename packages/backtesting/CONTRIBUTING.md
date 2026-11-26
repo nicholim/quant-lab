@@ -42,7 +42,7 @@ pytest -q               # tests with coverage gate (--cov-fail-under=80)
 Configuration lives in `pyproject.toml`:
 
 - **ruff**: line length 100, rule sets `E, F, I, UP, B` (`E501` deferred to the formatter).
-- **mypy**: Python 3.10 target, `ignore_missing_imports`, checks `src/` only (gradual typing —
+- **mypy**: Python 3.10 target, `ignore_missing_imports`, checks `src/` only (gradual typing:
   there is known pre-existing type debt; don't introduce new errors).
 - **pytest**: branch coverage of `src/` with an 80% gate (`src/interactive.py` is omitted; the
   UI layer is exercised by hand).
@@ -73,7 +73,7 @@ delta in your PR.
 
 - **Branches**: feature work goes on a branch off `main` (e.g. `feature/<topic>`,
   `fix/<topic>`). Don't commit directly to `main`.
-- **Commits**: [Conventional Commits](https://www.conventionalcommits.org/) —
+- **Commits**: [Conventional Commits](https://www.conventionalcommits.org/),
   `feat:`, `fix:`, `test:`, `docs:`, `ci:`, `chore:`, `refactor:`. Keep them small and focused.
 - **Cross-repo contract**: Sharpe/Sortino/drawdown must come from the engine's `metrics`
   module so this backtester and the optimizer report identical numbers. Don't fork those

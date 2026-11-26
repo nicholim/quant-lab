@@ -4,7 +4,7 @@ Covers (no live network):
 
 * ``CSVDataHandler`` (per-ticker files and one combined file) and
   ``DataFrameDataHandler`` produce bar/event semantics IDENTICAL to a
-  ``YFinanceDataHandler`` fed the same synthetic frames — asserted via
+  ``YFinanceDataHandler`` fed the same synthetic frames, asserted via
   ``iter_bars`` count, ``get_latest_bars`` windowing, ``get_resampled_bars``
   no-look-ahead, ``get_current_bar``, ``get_current_price`` and
   ``get_next_open``.
@@ -91,7 +91,7 @@ def _assert_parity(ref, other, tickers):
         ref._current_idx = idx
         other._current_idx = idx
         for t in tickers:
-            # check_freq=False: the index *freq* attr is metadata, not data — a
+            # check_freq=False: the index *freq* attr is metadata, not data; a
             # CSV round-trip drops it (as real yfinance data also has freq=None),
             # but the bar values/timestamps are identical, which is what matters.
             pd.testing.assert_frame_equal(

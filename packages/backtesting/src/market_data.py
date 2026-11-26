@@ -38,6 +38,9 @@ DEFAULT_TIMEOUT = 10
 OHLCV_COLUMNS = ["Open", "High", "Low", "Close", "Volume"]
 
 _SAMPLE_OHLCV_PATH = Path(__file__).parent / "data" / "sample_ohlcv.csv"
+# Real, split/dividend-adjusted daily OHLCV (2020-2024) for the demo universe,
+# rebuilt by scripts/build_sample_fixtures.py. Long format: date, symbol, OHLCV.
+_SAMPLE_UNIVERSE_PATH = Path(__file__).parent / "data" / "sample_ohlcv_universe.csv"
 
 # Substrings that mark a yfinance/network error as transient and worth retrying.
 _TRANSIENT_MARKERS = (
@@ -81,15 +84,22 @@ def _flatten_columns(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def _load_sample_ohlcv(start_date: str | None, end_date: str | None) -> pd.DataFrame:
-    """Load the bundled deterministic OHLCV fixture, sliced to the date window.
+def _load_sample_ohlcv(
+    start_date: str | None, end_date: str | None, symbol: str | None = None
+) -> pd.DataFrame:
+    """Load the bundled OHLCV fixture for ``symbol``, sliced to the date window.
 
-    The fixture is symbol-agnostic so any requested ticker resolves to the same
-    deterministic series — enough for demos / offline CI, never live trading.
+    Symbols in the bundled universe (AAPL, MSFT, GOOGL, AMZN, JPM, GS, SPY) get
+    their real adjusted 2020-2024 history, so offline demos show genuine,
+    distinct price paths. Any other symbol (or ``symbol=None``) falls back to the
+    symbol-agnostic deterministic series - enough for offline CI with arbitrary
+    tickers, never live trading.
     """
-    if not _SAMPLE_OHLCV_PATH.exists():  # pragma: no cover - fixture ships with pkg
-        raise MarketDataError(f"Sample OHLCV fixture missing at {_SAMPLE_OHLCV_PATH}")
-    df = pd.read_csv(_SAMPLE_OHLCV_PATH, parse_dates=["date"]).set_index("date")
+    df = _load_universe_symbol(symbol) if symbol else None
+    if df is None:
+        if not _SAMPLE_OHLCV_PATH.exists():  # pragma: no cover - fixture ships with pkg
+            raise MarketDataError(f"Sample OHLCV fixture missing at {_SAMPLE_OHLCV_PATH}")
+        df = pd.read_csv(_SAMPLE_OHLCV_PATH, parse_dates=["date"]).set_index("date")
     df.columns = [c.capitalize() for c in df.columns]
     df = df[OHLCV_COLUMNS]
     if start_date is not None:
@@ -100,6 +110,17 @@ def _load_sample_ohlcv(start_date: str | None, end_date: str | None) -> pd.DataF
         raise MarketDataError(f"Sample OHLCV fixture has no rows in [{start_date}, {end_date}]")
     df.index.name = "Date"
     return df.copy()
+
+
+def _load_universe_symbol(symbol: str) -> pd.DataFrame | None:
+    """Real OHLCV for ``symbol`` from the universe fixture, or None if absent."""
+    if not _SAMPLE_UNIVERSE_PATH.exists():  # pragma: no cover - fixture ships with pkg
+        return None
+    universe = pd.read_csv(_SAMPLE_UNIVERSE_PATH, parse_dates=["date"])
+    rows = universe[universe["symbol"] == symbol.upper()]
+    if rows.empty:
+        return None
+    return rows.drop(columns="symbol").set_index("date")
 
 
 def download_ohlcv(
@@ -124,7 +145,7 @@ def download_ohlcv(
     network access.
     """
     if _offline_enabled(offline):
-        return _load_sample_ohlcv(start_date, end_date)
+        return _load_sample_ohlcv(start_date, end_date, symbol)
 
     import yfinance as yf
 
@@ -158,7 +179,7 @@ def download_ohlcv(
         return _flatten_columns(df)
 
     # Defensive: the final loop iteration always returns or raises, so this is
-    # unreachable in practice — kept as a guard for static analysers.
+    # unreachable in practice, kept as a guard for static analysers.
     raise MarketDataError(  # pragma: no cover
         f"No data returned for {symbol!r} after {max_attempts} attempt(s)"
         + (f": {last_exc}" if last_exc else "")

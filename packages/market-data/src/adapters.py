@@ -11,12 +11,12 @@ per exchange and nothing else does:
 2. **The subscribe payload** sent (as JSON) right after the socket opens.
    Venues that select streams via the URL return ``None`` (nothing to send).
 3. **Parsing one raw message into the SAME normalized** :class:`~src.normalizer.Trade`
-   the pipeline already consumes — identical fields (lowercased ``symbol``,
+   the pipeline already consumes: identical fields (lowercased ``symbol``,
    float ``price``/``quantity``, ``"buy"``/``"sell"`` ``side``, UTC-aware
    ``timestamp``, ``exchange`` tag). Messages that are not trades (heartbeats,
    subscription acks) or are malformed parse to ``None`` and are dropped.
 
-Adding a venue is therefore one small class implementing this protocol — no
+Adding a venue is therefore one small class implementing this protocol: no
 changes to the client, normalizer schema, or storage.
 
 L2 order-book DEPTH is an OPT-IN, separate capability captured by the
@@ -42,7 +42,7 @@ class ConnectionAdapter(Protocol):
     """The URL + subscribe surface the WebSocket client needs.
 
     Both :class:`ExchangeAdapter` (trades) and :class:`DepthAdapter` (L2 depth)
-    satisfy this, since the client only connects + subscribes — message PARSING
+    satisfy this, since the client only connects + subscribes; message PARSING
     happens in the pipeline callback, not the client. Typing the client against
     this narrower protocol lets it drive either feed without conflating their
     parse methods (``normalize_trade`` vs ``normalize_depth``).
@@ -97,7 +97,7 @@ class DepthAdapter(Protocol):
     An exchange that supports a depth feed provides a class implementing this
     protocol; the pipeline then runs a SECOND websocket connection for depth
     alongside the trades feed. Venues without depth support simply have no
-    depth adapter and the depth feed stays off — the trades path is untouched
+    depth adapter and the depth feed stays off; the trades path is untouched
     either way. The three things that vary per venue are the same as for trades
     (URL, subscribe payload, message parsing), but parsing yields a normalized
     :class:`~src.normalizer.BookUpdate` snapshot instead of a :class:`Trade`.
@@ -133,8 +133,8 @@ class BinanceAdapter:
         {"e": "trade", "s": "BTCUSDT", "p": "67500.50", "q": "0.15",
          "m": false, "T": 1712400000000, ...}
 
-    where ``m`` is "buyer is the market maker" — i.e. the aggressor is the
-    seller — so ``m=true`` normalizes to ``side="sell"`` (matches the original
+    where ``m`` is "buyer is the market maker" (i.e. the aggressor is the
+    seller), so ``m=true`` normalizes to ``side="sell"`` (matches the original
     pipeline behavior byte-for-byte).
     """
 
@@ -196,7 +196,7 @@ class CoinbaseAdapter:
     Side convention: Coinbase's ``side`` is the **maker** order side, whereas
     the pipeline (following Binance) reports the **aggressor/taker** side. The
     taker is the opposite of the maker, so a Coinbase ``side="sell"`` (maker
-    sold, taker bought) normalizes to ``side="buy"`` — keeping ``side``
+    sold, taker bought) normalizes to ``side="buy"``, keeping ``side``
     consistent across exchanges as "who crossed the spread".
     """
 
@@ -294,8 +294,8 @@ class KrakenAdapter:
 
     where each inner trade is ``[price, volume, time(sec.fraction), side,
     orderType, misc]`` and ``side`` is ``"b"`` (buy) / ``"s"`` (sell). Kraken
-    documents ``side`` as the **taker/aggressor** side — i.e. who crossed the
-    spread — which matches the pipeline's Binance convention directly (NO flip
+    documents ``side`` as the **taker/aggressor** side (i.e. who crossed the
+    spread), which matches the pipeline's Binance convention directly (NO flip
     needed, unlike Coinbase's maker side).
 
     Symbol mapping: the pipeline uses lowercase no-dash symbols (``btcusd``)
@@ -387,7 +387,7 @@ class BitstampAdapter:
     Connects to the single fixed endpoint ``wss://ws.bitstamp.net`` and selects
     one channel per pair via a subscribe message (one per symbol, but the
     pipeline sends a single payload; Bitstamp accepts subscribing to multiple
-    channels by sending multiple frames — here we send the first and document
+    channels by sending multiple frames; here we send the first and document
     that multi-symbol Bitstamp needs one subscribe per channel). The subscribe
     shape is::
 

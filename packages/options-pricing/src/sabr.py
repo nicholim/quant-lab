@@ -20,7 +20,7 @@ accurate for short-to-medium expiries and moderate strikes but degrades for
 **very long maturities** and **extreme (deep ITM/OTM) strikes**, where the
 expansion is known to break down and can even imply small arbitrage. It is
 **NOT** an arbitrage-free SABR (no PDE / probability-density correction) and
-there is **no negative-rate (shifted-SABR) variant** — ``F`` and ``K`` must be
+there is **no negative-rate (shifted-SABR) variant**; ``F`` and ``K`` must be
 positive. For an arbitrage-free or shifted SABR, reach for a dedicated library.
 
 The output is a **Black-76** volatility, so a fitted SABR smile feeds straight

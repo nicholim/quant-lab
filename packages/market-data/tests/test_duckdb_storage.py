@@ -1,4 +1,4 @@
-"""Tests for DuckDBStorage — round-trips against a real tmp_path DuckDB file.
+"""Tests for DuckDBStorage: round-trips against a real tmp_path DuckDB file.
 
 DuckDB is embedded (no server, no network), so these use a real on-disk DB in a
 pytest ``tmp_path`` rather than a fake. Timestamps are timezone-aware, so the

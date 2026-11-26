@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bootstrap.sh — one-shot dev environment setup for the quant monorepo.
+# bootstrap.sh: one-shot dev environment setup for the quant monorepo.
 #
 # Creates a single shared virtualenv at <repo-root>/.venv and installs all
 # Python packages (editable) + their dev tooling into it. Invoked by `make setup`,

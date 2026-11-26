@@ -19,7 +19,7 @@ pip install -r requirements.txt
 pip install pre-commit && pre-commit install
 ```
 
-You do **not** need Redis, TimescaleDB, or a live exchange connection to develop or run the tests —
+You do **not** need Redis, TimescaleDB, or a live exchange connection to develop or run the tests:
 the test suite stubs all of them out (see below).
 
 ## Quality gates
@@ -38,16 +38,16 @@ pytest            # 71 tests; coverage gated at --cov-fail-under=85 (currently ~
   type errors.
 - **pytest** uses `asyncio_mode = auto`, so `async def test_*` functions run without a decorator.
 
-## Testing approach — mocks, not live services
+## Testing approach: mocks, not live services
 
 All tests are **fully in-memory and offline**. There is no live WebSocket, Redis, or TimescaleDB
 in the test path. The shared fakes live in `tests/conftest.py`:
 
-- `FakeWebSocket` — async-iterable stand-in for a `websockets` connection; yields canned raw
+- `FakeWebSocket`: async-iterable stand-in for a `websockets` connection; yields canned raw
   messages and records `close()`.
-- `FakeRedis` — implements only the commands `RedisCache` uses (`ping`, `hset`, `hgetall`,
+- `FakeRedis`: implements only the commands `RedisCache` uses (`ping`, `hset`, `hgetall`,
   `lpush`, `ltrim`, `lrange`, `publish`, `aclose`).
-- `FakePool` / `FakeConnection` — async stand-ins for an `asyncpg` pool that record executed
+- `FakePool` / `FakeConnection`: async stand-ins for an `asyncpg` pool that record executed
   queries and args.
 
 When you add a feature:

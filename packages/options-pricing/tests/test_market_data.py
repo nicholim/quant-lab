@@ -1,4 +1,4 @@
-"""Tests for the live market-data layer (mocked — no live network).
+"""Tests for the live market-data layer (mocked, no live network).
 
 yfinance.Ticker and requests.get are monkeypatched throughout; we never touch
 the real network. Covers: Finnhub-primary, Finnhub->yfinance fallback, no-key
@@ -99,7 +99,7 @@ def test_load_dotenv_once_is_idempotent_and_loads(monkeypatch):
     assert md._dotenv_loaded is True
     assert calls == ["/tmp/.env"]
 
-    # Second call is a no-op (guarded) — load_dotenv must not run again.
+    # Second call is a no-op (guarded); load_dotenv must not run again.
     md._load_dotenv_once()
     assert calls == ["/tmp/.env"]
 

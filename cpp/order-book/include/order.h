@@ -9,12 +9,12 @@ enum class OrderType { MARKET, LIMIT };
 
 // Time-in-force / execution semantics, orthogonal to OrderType (price type).
 //
-// IOC/FOK/POST_ONLY are pure match-loop variants — they reuse the existing
+// IOC/FOK/POST_ONLY are pure match-loop variants: they reuse the existing
 // MARKET/LIMIT price logic and add no new book data structures. Modeling them
 // here (rather than as extra OrderType enum values) mirrors how real exchanges
 // and FIX work: a TimeInForce/ExecInst flag layered on top of the price type.
 //
-// - GTC       (default): existing behavior — match, then rest any remainder
+// - GTC       (default): existing behavior; match, then rest any remainder
 //                         (LIMIT only; MARKET never rests).
 // - IOC       Immediate-Or-Cancel: match what it can now, cancel the rest
 //                         (never rests).

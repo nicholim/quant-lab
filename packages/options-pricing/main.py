@@ -39,7 +39,7 @@ def run_live(
 ) -> None:
     """Fetch + price a REAL option chain and print it."""
     print("=" * 72)
-    print(f"Live option chain — {symbol.upper()} ({option_type})")
+    print(f"Live option chain: {symbol.upper()} ({option_type})")
     print("=" * 72)
     try:
         if expiry is None:
@@ -92,7 +92,7 @@ def main() -> None:
         print(f"    Volga:  {volga(S, K, T, r, sigma):.6f}")
         print(f"    Charm:  {charm(S, K, T, r, sigma, opt_type):.6f}")
 
-    # Black-76 — European option on a future/forward (no spot carry)
+    # Black-76: European option on a future/forward (no spot carry)
     F = S * 1.02
     print(f"\n--- Black-76 futures option (F={F}, K={K}, T={T}, r={r}, σ={sigma}) ---")
     print(f"  Call: ${black_76_price(F, K, T, r, sigma, 'call'):.4f}")

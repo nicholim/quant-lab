@@ -161,7 +161,7 @@ class Pipeline:
             self._depth_task = asyncio.create_task(self.depth_client.connect(self.config.symbols))
             # Surface an unexpected depth-connection crash instead of letting it
             # die as a silent "Task exception was never retrieved" warning. The
-            # trades feed keeps running regardless — depth is opt-in/best-effort.
+            # trades feed keeps running regardless; depth is opt-in/best-effort.
             self._depth_task.add_done_callback(self._on_depth_task_done)
 
         await self.client.connect(self.config.symbols)
@@ -245,7 +245,7 @@ class Pipeline:
 
         # Backpressure: if the sink is slow/stalled the buffer can keep growing
         # past batch_size (e.g. a failed flush re-adds its batch). Cap it so a
-        # dead sink can't OOM the worker. Primary policy is to BLOCK — await an
+        # dead sink can't OOM the worker. Primary policy is to BLOCK: await an
         # inline flush, which back-pressures the WS consumer. Only if the sink
         # is still unreachable AFTER that flush (buffer still at the cap) do we
         # drop the oldest trades to enforce a hard memory bound, and we log a
@@ -267,7 +267,7 @@ class Pipeline:
         """Publish + persist the trade-flow features for a just-emitted bar.
 
         No-op (a single dict pop returning ``None``) when bar features are
-        disabled — the default trades-only path stays byte-identical.
+        disabled; the default trades-only path stays byte-identical.
         """
         features = self.normalizer.pop_bar_features(bar.symbol)
         if features is None:
@@ -304,9 +304,9 @@ class Pipeline:
             logger.error(f"Failed to persist depth snapshot for {book.symbol}: {e}")
 
         # Snapshot-level book features (mid/microprice, spread, depth
-        # imbalance — NOT event-level OFI; see src/features.py). Computed for
+        # imbalance, NOT event-level OFI; see src/features.py). Computed for
         # every snapshot on the opt-in depth path: cache the latest under
-        # bookfeat:<symbol> and publish for live consumers. Best-effort —
+        # bookfeat:<symbol> and publish for live consumers. Best-effort:
         # a cache hiccup must not kill the depth feed.
         feat_dict = asdict(compute_book_features(book))
         feat_dict["symbol"] = book.symbol
@@ -387,7 +387,7 @@ class Pipeline:
         """Stream stored records for ``symbol`` back out in timestamp order.
 
         Turns the ingest daemon into a research feeder: it replays what was
-        persisted (by EITHER backend — it only uses the ``StorageBackend``
+        persisted (by EITHER backend; it only uses the ``StorageBackend``
         read API) so downstream tooling can consume historical trades or bars
         as if they were live.
 
@@ -400,8 +400,8 @@ class Pipeline:
         The Protocol's ``query_trades`` returns at most ``limit`` rows
         *most-recent-first* (it gives the newest slice of the window, not the
         oldest), so to stream an arbitrarily large window we page BACKWARD in
-        ``page_size`` chunks — newest chunk first, narrowing ``end`` to the
-        oldest timestamp seen — accumulate the chunks, then yield them sorted
+        ``page_size`` chunks (newest chunk first, narrowing ``end`` to the
+        oldest timestamp seen), accumulate the chunks, then yield them sorted
         ascending so the consumer sees a clean oldest-first replay.
 
         Because the read API has no offset/tiebreak, ``page_size`` must exceed

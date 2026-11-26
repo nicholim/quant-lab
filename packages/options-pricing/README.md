@@ -9,7 +9,7 @@
 
 A compact, readable options-pricing library: **Black-Scholes-Merton** closed-form pricing, a
 **Cox-Ross-Rubinstein binomial tree** (European *and* American), the **five Greeks**, and a
-**Newton-Raphson implied-volatility solver** — plus a CLI demo and an interactive Streamlit app.
+**Newton-Raphson implied-volatility solver**, plus a CLI demo and an interactive Streamlit app.
 
 ## Why this exists
 
@@ -20,7 +20,7 @@ against textbook reference values and put-call parity, ~99% coverage), and packa
 a web UI so you can actually *use* it. It can also pull a **real option chain** from free data and
 show you, per contract, where its own Black-Scholes price disagrees with the live market mid.
 
-It is a focused, teaching-grade vanilla-options pricer — not an institutional derivatives stack.
+It is a focused, teaching-grade vanilla-options pricer, not an institutional derivatives stack.
 See [vs. QuantLib / py_vollib / mibian](#vs-quantlib--py_vollib--mibian) for an honest scope comparison.
 
 ## Architecture
@@ -56,17 +56,17 @@ Pure-function pricing core (`src/`), consumed by two interchangeable front ends 
 | Capability | Where | Notes |
 |------------|-------|-------|
 | **Black-Scholes-Merton price** | `black_scholes_price` | European call/put, continuous dividend yield `q` (Merton form) |
-| **Black-76 futures option** | `black_76_price` (+ `black_76_delta` / `_gamma` / `_vega`) | European option on a future/forward `F` — discounts the forward, no spot carry; completes the vollib "core three" (BS / BSM / Black-76) |
+| **Black-76 futures option** | `black_76_price` (+ `black_76_delta` / `_gamma` / `_vega`) | European option on a future/forward `F`: discounts the forward, no spot carry; completes the vollib "core three" (BS / BSM / Black-76) |
 | **Binomial tree (CRR)** | `BinomialTree.price` | European **and** American; vectorized backward induction |
-| **Finite-difference PDE (American)** | `fd_price` → `FDResult(price, delta, gamma)` (`src/finite_difference.py`) | **Crank-Nicolson** (θ=0.5) on a log-spot grid with **Rannacher startup**; European step via `scipy.linalg.solve_banded`, **American early exercise via PSOR**. Returns the price plus grid-based delta/gamma. Validated to match closed-form Black-Scholes (European limit) and the CRR binomial tree (American). Single-factor BS only — no Heston/ADI/barriers. |
+| **Finite-difference PDE (American)** | `fd_price` → `FDResult(price, delta, gamma)` (`src/finite_difference.py`) | **Crank-Nicolson** (θ=0.5) on a log-spot grid with **Rannacher startup**; European step via `scipy.linalg.solve_banded`, **American early exercise via PSOR**. Returns the price plus grid-based delta/gamma. Validated to match closed-form Black-Scholes (European limit) and the CRR binomial tree (American). Single-factor BS only (no Heston/ADI/barriers). |
 | **SABR smile (Hagan 2002)** | `sabr_implied_vol` / `fit_sabr_slice` / `sabr_smile` / `SABRParams` (`src/sabr.py`) | Hagan **lognormal** Black-vol approximation, vectorized over strikes with explicit ATM (`z/x(z)→1`) handling; `fit_sabr_slice` calibrates `(α, ρ, ν)` with **β fixed** (desk convention 0.5) via `scipy.optimize.least_squares`. Output is a Black-76 vol → feeds `black_76_price`. The Hagan **approximation** (degrades for very long T / extreme strikes); **not** arbitrage-free, **no** negative-rate shift. |
 | **Greeks** | `delta`, `gamma`, `theta`, `vega`, `rho` | All dividend-adjusted; theta per calendar day, vega/rho per 1% move |
 | **Higher-order Greeks** | `vanna`, `volga` (vomma), `charm` | Closed-form second-order Greeks; `vanna = d(delta)/d(σ)`, `volga = d(vega)/d(σ)`, `charm = -d(delta)/dT` |
 | **Implied volatility** | `implied_volatility` | Newton-Raphson; returns `None` on non-convergence / sub-intrinsic input |
 | **Vectorized / batch API** | `black_scholes_price_vec`, `greeks_vec`, `implied_volatility_vec` | Price + all Greeks + IV across a whole chain at once via NumPy broadcasting (no per-contract Python loop); accepts arrays/`pandas.Series` for strike/σ/T. Numerically identical to the scalar functions elementwise; the batch IV solver returns `nan` per element on impossible/non-converged inputs |
-| **Real IV surface** | `solve_iv_surface` / `plot_solved_iv_surface` (`src/greeks_visualizer.py`) | Solves *our* IV per (strike, time-to-expiry) across multiple expiries via the vectorized solver and plots IV as the z-axis — a genuine implied-vol surface, distinct from the constant-σ `plot_price_surface` |
+| **Real IV surface** | `solve_iv_surface` / `plot_solved_iv_surface` (`src/greeks_visualizer.py`) | Solves *our* IV per (strike, time-to-expiry) across multiple expiries via the vectorized solver and plots IV as the z-axis, a genuine implied-vol surface, distinct from the constant-σ `plot_price_surface` |
 | **Monte-Carlo pricer** | `monte_carlo_price` → `MCResult(price, std_error)` (`src/monte_carlo.py`) | European call/put **under GBM** (same risk-neutral dynamics as Black-Scholes) with **antithetic variates + a Black-Scholes control variate** for variance reduction; seeded NumPy `Generator` for reproducibility. Returns the price **and** its standard error; validated to converge to the closed-form `black_scholes_price` within ~3 SE. Not a stochastic-vol / exotic engine. |
-| **SVI vol-surface fit** | `fit_svi_slice` / `fit_svi_surface` / `svi_total_variance` / `svi_smile` (`src/vol_surface.py`) | Gatheral **raw SVI** (5-param) fit to the solved IV surface, per expiry, via `scipy.optimize.least_squares` on total variance `w = σ²·T` vs log-moneyness `k = ln(K/F)`. A smile **fit / interpolation** of the observed surface — *not* a calendar/butterfly-arbitrage-free guarantee. |
+| **SVI vol-surface fit** | `fit_svi_slice` / `fit_svi_surface` / `svi_total_variance` / `svi_smile` (`src/vol_surface.py`) | Gatheral **raw SVI** (5-param) fit to the solved IV surface, per expiry, via `scipy.optimize.least_squares` on total variance `w = σ²·T` vs log-moneyness `k = ln(K/F)`. A smile **fit / interpolation** of the observed surface, *not* a calendar/butterfly-arbitrage-free guarantee. |
 | **Edge-case handling** | core | `T→0` returns intrinsic value; `σ→0` uses deterministic forward |
 | **Tree visualization** | `BinomialTree.build_tree` | Full `(N+1, N+1)` price & value lattices |
 | **Charts** | `src/greeks_visualizer.py` | Greeks vs spot/time, 3D price surface (`plot_price_surface`), payoff diagrams, **real IV smile/surface** (`plot_market_iv_smile` / `plot_market_iv_surface`) from market data |
@@ -77,9 +77,9 @@ Pure-function pricing core (`src/`), consumed by two interchangeable front ends 
 ## Tech Stack
 
 - **Python 3.10+**
-- **NumPy / SciPy** — numerical core, normal distribution (`scipy.stats.norm`)
-- **Streamlit** — interactive web dashboard
-- **matplotlib** — static charts and 3D surface plots
+- **NumPy / SciPy**: numerical core, normal distribution (`scipy.stats.norm`)
+- **Streamlit**: interactive web dashboard
+- **matplotlib**: static charts and 3D surface plots
 - **ruff** (lint/format) · **mypy** (gradual typing) · **pytest** + **pytest-cov** (tests)
 
 ## Quick Start
@@ -115,7 +115,7 @@ implied_volatility(market_price=3.50, S=100, K=105, T=0.25, r=0.05, option_type=
 ```
 
 ```python
-# Monte-Carlo price (under GBM) with variance reduction — converges to closed-form BS
+# Monte-Carlo price (under GBM) with variance reduction, converges to closed-form BS
 from src.monte_carlo import monte_carlo_price
 mc = monte_carlo_price(S=100, K=105, T=0.25, r=0.05, sigma=0.2,
                        option_type="call", n_paths=200_000, seed=42)
@@ -177,7 +177,7 @@ Implied Vol for market price $3.5: 25.3091%
 ```
 
 The American put (`$6.4275`) prices above the European put (`$6.1776`) by the early-exercise
-premium (`~$0.25`) — the binomial tree captures it, the closed-form Black-Scholes cannot.
+premium (`~$0.25`): the binomial tree captures it, the closed-form Black-Scholes cannot.
 
 ### Run the Streamlit app
 
@@ -187,10 +187,10 @@ streamlit run app.py
 ```
 
 Opens a dashboard at `http://localhost:8501` with three tabs:
-- **Calculator** — live sliders for `S, K, T, r, σ`, side-by-side Black-Scholes vs binomial
+- **Calculator**: live sliders for `S, K, T, r, σ`, side-by-side Black-Scholes vs binomial
   (European/American) prices, a Greeks table, payoff and delta charts, and an IV solver.
-- **Live market** — fetch and price a real option chain for a symbol/expiry, with the IV smile.
-- **IV surface** — fetch chains across **multiple expiries**, solve *our* implied vol per
+- **Live market**: fetch and price a real option chain for a symbol/expiry, with the IV smile.
+- **IV surface**: fetch chains across **multiple expiries**, solve *our* implied vol per
   (strike, expiry) via the vectorized solver (`solve_iv_surface` / `plot_solved_iv_surface`), and
   render the real solved IV surface plus a per-expiry smile. Also exposes vectorized batch pricing
   over a whole strike grid. Degrades gracefully to the bundled offline sample chain (the
@@ -205,13 +205,13 @@ from **free** data, then shows where its own Black-Scholes price disagrees with 
 
 ### Data-source split
 
-Two sources are used on purpose — each for what it does best, and free:
+Two sources are used on purpose, each for what it does best, and free:
 
 | What | Source | Key needed? | Notes |
 |------|--------|:-----------:|-------|
 | Option **chains** + **expirations** | **yfinance** | No | The only keyless source of full chains. |
-| Underlying **spot** quote | **Finnhub** (free tier) | Optional (`FINNHUB_API_KEY`) | Real-time quotes, reliable from cloud IPs. Falls back to yfinance automatically when the key is unset or fails — Finnhub has no chains. |
-| **`our_iv`** (per-contract IV) | **This library** | — | Solved from the market `mid` via `implied_volatility`. yfinance's own IV is kept as `market_iv` for comparison but is **not** trusted. |
+| Underlying **spot** quote | **Finnhub** (free tier) | Optional (`FINNHUB_API_KEY`) | Real-time quotes, reliable from cloud IPs. Falls back to yfinance automatically when the key is unset or fails. Finnhub has no chains. |
+| **`our_iv`** (per-contract IV) | **This library** | n/a | Solved from the market `mid` via `implied_volatility`. yfinance's own IV is kept as `market_iv` for comparison but is **not** trusted. |
 
 ### Public surface
 
@@ -231,17 +231,17 @@ Spot quotes use Finnhub when a key is present, else yfinance. Get a free key at
 [finnhub.io](https://finnhub.io) and provide it either way:
 
 ```bash
-# Option A — export in your shell
+# Option A: export in your shell
 export FINNHUB_API_KEY=your_key_here
 
-# Option B — a local .env file (gitignored; loaded automatically at import)
+# Option B: a local .env file (gitignored; loaded automatically at import)
 cp .env.example .env      # then edit FINNHUB_API_KEY=your_key_here
 ```
 
 The `.env` is read once at import via `python-dotenv`; a real exported variable always
-wins over `.env`. It's entirely optional — with no key, `get_spot` falls back to yfinance.
+wins over `.env`. It's entirely optional: with no key, `get_spot` falls back to yfinance.
 If a key is *set but rejected* (Finnhub 401/403, e.g. a malformed value), the library logs one
-actionable warning (the raw token, no prefix) and falls back to yfinance — so a bad key can't
+actionable warning (the raw token, no prefix) and falls back to yfinance, so a bad key can't
 silently hide behind the fallback. For the Render deploy, the key is wired as a `sync: false`
 secret (paste only the raw key, no `FINNHUB_API_KEY=` prefix); see **[DEPLOY.md](DEPLOY.md)**.
 
@@ -260,7 +260,7 @@ Real output from the offline run (trimmed):
 
 ```
 ========================================================================
-Live option chain — AAPL (call)
+Live option chain: AAPL (call)
 ========================================================================
 
 Spot: $195.00   Expiry: 2026-07-17   T: 0.1205y   r: 0.045
@@ -314,7 +314,7 @@ This is a small, readable vanilla-options pricer. The honest positioning:
 - **What this does well:** clear, dependency-light vanilla pricing with American support via a
   binomial tree, a friendly CLI/Streamlit UX, and a test suite that documents correctness. Its real
   differentiator vs the textbook calculators is the **live-data layer**: `py_vollib` and `mibian` are
-  pure vanilla-BS *calculators* with no data feed, and `QuantLib` ships no built-in free data source —
+  pure vanilla-BS *calculators* with no data feed, and `QuantLib` ships no built-in free data source;
   here a single call (`price_chain`) pulls a real chain, solves IV per contract from the market mid,
   and surfaces `model_price`/`our_iv`/`mispricing` so you can see where the model disagrees with the tape.
 - **Monte Carlo, finite-difference & vol-surface fits:** `monte_carlo_price` prices European calls/puts
@@ -322,17 +322,17 @@ This is a small, readable vanilla-options pricer. The honest positioning:
   closed-form BS price within ~3 SE); `fd_price` is a **Crank-Nicolson finite-difference American**
   pricer (Rannacher startup + PSOR early exercise) validated against both Black-Scholes and the CRR
   binomial tree; `fit_svi_surface` fits a Gatheral raw-SVI smile and `fit_sabr_slice` a Hagan-SABR
-  smile to the solved IV surface per expiry. All are honest about scope — the MC is *not* a
+  smile to the solved IV surface per expiry. All are honest about scope: the MC is *not* a
   stochastic-vol engine, the FD pricer is single-factor BS only, and the SVI/SABR fits are *smile
   interpolations* (Hagan SABR is the asymptotic approximation), not arbitrage-free calibrations.
 - **What it intentionally does not do:** exotics/barriers/Asians, stochastic-volatility models
   (Heston), 2-factor / ADI PDE solvers, arbitrage-free vol-surface calibration, shifted/negative-rate
   SABR, or curve bootstrapping.
 - **Who it's for:** learners, interviewers/interviewees, and anyone who wants a hackable vanilla
-  pricer. For production derivatives work — exotics, calibration, multi-asset — reach for **QuantLib**.
+  pricer. For production derivatives work (exotics, calibration, multi-asset), reach for **QuantLib**.
 
 Scope note grounded in the libraries' own docs: **py_vollib** and **mibian** are vanilla
-**European** Black-76 / Black-Scholes / Black-Scholes-Merton only — they do not price American,
+**European** Black-76 / Black-Scholes / Black-Scholes-Merton only; they do not price American,
 exotic, Heston, vol-surface, or Monte-Carlo instruments. **QuantLib** is the institutional reference
 covering American/exotic/Heston/MC/FD. See [awesome-quant](https://github.com/wilsonfreitas/awesome-quant)
 for the broader ecosystem.
@@ -340,21 +340,21 @@ for the broader ecosystem.
 ## Correctness checks
 
 Accuracy here is validated, not asserted. The test suite (271 tests, ~99% branch coverage) includes
-real cross-checks any practitioner would recognize — these are *correctness* checks, not performance
+real cross-checks any practitioner would recognize; these are *correctness* checks, not performance
 benchmarks:
 
-- **Textbook reference values** — ATM call `S=K=100, T=1, r=0.05, σ=0.20` prices to `10.4506`; the
+- **Textbook reference values**: ATM call `S=K=100, T=1, r=0.05, σ=0.20` prices to `10.4506`; the
   Hull *Options, Futures & Other Derivatives* worked example (`S=42, K=40, T=0.5, r=0.1, σ=0.2`)
   prices to `4.759` (call) / `0.808` (put). (`tests/test_accuracy.py::TestReferenceValues`)
-- **Put-call parity** — `C − P = S·e^(−qT) − K·e^(−rT)` holds to `1e-9` across a spot × maturity ×
+- **Put-call parity**: `C − P = S·e^(−qT) − K·e^(−rT)` holds to `1e-9` across a spot × maturity ×
   dividend grid. (`TestPutCallParity`)
-- **Binomial → Black-Scholes convergence** — CRR error shrinks as steps `N` grow and lands within
+- **Binomial → Black-Scholes convergence**: CRR error shrinks as steps `N` grow and lands within
   `0.01` of the closed-form price at `N=1000`. (`TestBinomialConvergence`)
-- **Greeks vs finite differences** — analytic gamma/vega/rho match central-difference estimates of
+- **Greeks vs finite differences**: analytic gamma/vega/rho match central-difference estimates of
   the price function. (`TestGreekSigns`)
-- **American ≥ European** — the CRR American put price exceeds its European counterpart by a positive
+- **American ≥ European**: the CRR American put price exceeds its European counterpart by a positive
   early-exercise premium. (`TestBinomialConvergence::test_american_put_premium_positive`)
-- **IV round-trips** — `price → implied_volatility → σ` recovers the input vol to `1e-4` across
+- **IV round-trips**: `price → implied_volatility → σ` recovers the input vol to `1e-4` across
   low/high vol and ITM cases; sub-intrinsic and non-convergent inputs return `None`. (`TestImpliedVolEdge`)
 
 Run them:

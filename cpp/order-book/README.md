@@ -13,20 +13,20 @@ order-flow simulation and depth-of-book visualization.
 
 ## Why this exists
 
-Most "order book" libraries in the quant-research ecosystem are *model-based* — they approximate
+Most "order book" libraries in the quant-research ecosystem are *model-based*: they approximate
 fills with stochastic intensity functions (e.g. Avellaneda-Stoikov) rather than actually matching
 orders. This project does the opposite: it is a deterministic matching engine that matches every
 incoming order against resting liquidity using the exact **price-time priority** semantics real
 exchanges use (best price first, FIFO within a price level), including partial fills that sweep
 multiple price levels. The C++ core keeps the hot path fast and allocation-light; the Python layer
-handles the things Python is good at — generating order flow and plotting the book.
+handles the things Python is good at: generating order flow and plotting the book.
 
 ## Architecture
 
 The system is split in two: a C++17 matching-engine core (the deterministic, performance-sensitive
 part) and a Python visualization/simulation layer (order-flow generation and charting). The two are
 bridged by **pybind11 bindings** (`orderbook` package) so Python can drive the live C++ engine
-directly — submit orders, read fills, and inspect book state in-process — in addition to the legacy
+directly (submit orders, read fills, and inspect book state in-process) in addition to the legacy
 JSON order-flow + charting path.
 
 ```mermaid
@@ -66,25 +66,25 @@ graph LR
 | **C++17 core** | `OrderBook` (single symbol) + `MatchingEngine` (multi-symbol router); matching, partial fills, cancel/modify, depth queries | `include/`, `src/order_book.cpp`, `src/matching_engine.cpp` |
 | **Demo** | Scripted scenario: place → match → cancel → sweep, prints book state | `src/main.cpp` |
 | **Python bindings** | pybind11 module exposing `OrderBook`/`MatchingEngine`/`Order`/`Trade` + the `Side`/`OrderType`/`TimeInForce` enums so Python drives the live engine | `src/bindings.cpp`, `python/orderbook/` |
-| **Python viz** | Depth chart, trade tape, spread-over-time (matplotlib) — rendered from real engine state | `python/visualizer.py` |
+| **Python viz** | Depth chart, trade tape, spread-over-time (matplotlib), rendered from real engine state | `python/visualizer.py` |
 | **Python sim** | Synthetic order flow driven through the **live C++ engine** via the binding; collects real fills, spread, and depth | `python/simulator.py` |
 | **ABIDES-lite** | Discrete-event kernel (sim-time event queue) + agent participants (noise trader, market maker) with per-agent agent→exchange **latency** so arrival order ≠ submission order; all matching done by the C++ engine | `python/abides_lite.py` |
 
 ## Features
 
-- **Price-time priority** — best-price-first, FIFO-within-level matching, as used by major exchanges
-- **Order types** — `MARKET` and `LIMIT` orders, with partial-fill support across price levels
-- **Time-in-force** — `GTC` (default), `IOC` (Immediate-Or-Cancel), `FOK` (Fill-Or-Kill), and
+- **Price-time priority**: best-price-first, FIFO-within-level matching, as used by major exchanges
+- **Order types**: `MARKET` and `LIMIT` orders, with partial-fill support across price levels
+- **Time-in-force**: `GTC` (default), `IOC` (Immediate-Or-Cancel), `FOK` (Fill-Or-Kill), and
   `POST_ONLY` (maker-only), set via the `Order::tif` field
-- **Order management** — add, cancel, and modify resting orders
-- **Book depth** — bid/ask depth at configurable levels, best bid/ask, spread, volume-at-price
-- **Multi-symbol** — `MatchingEngine` routes to a separate `OrderBook` per symbol
-- **Python bindings (pybind11)** — drive the live C++ engine from Python: submit MARKET/LIMIT ×
+- **Order management**: add, cancel, and modify resting orders
+- **Book depth**: bid/ask depth at configurable levels, best bid/ask, spread, volume-at-price
+- **Multi-symbol**: `MatchingEngine` routes to a separate `OrderBook` per symbol
+- **Python bindings (pybind11)**: drive the live C++ engine from Python: submit MARKET/LIMIT ×
   GTC/IOC/FOK/POST_ONLY orders and read back fills + book state in-process (no subprocess)
-- **Python visualization** — depth charts, trade tape, and spread analysis
+- **Python visualization**: depth charts, trade tape, and spread analysis
 
 > **Scope note:** price types are `MARKET` and `LIMIT` only. Stop / stop-limit / iceberg orders are
-> intentionally **not** implemented — see [Roadmap](#roadmap). IOC / FOK / post-only are modeled as a
+> intentionally **not** implemented (see [Roadmap](#roadmap)). IOC / FOK / post-only are modeled as a
 > `TimeInForce` flag on top of the price type (the FIX-style split), not as extra `OrderType` values.
 
 ### Time-in-force semantics
@@ -93,26 +93,26 @@ graph LR
 |-----|----------|
 | `GTC` (default) | Match against the book, then rest any remainder (`LIMIT` only; `MARKET` never rests). |
 | `IOC` | Match as much as possible immediately; cancel any unfilled remainder (never rests). |
-| `FOK` | Fill the **entire** quantity immediately or do nothing — no partial fills, book left untouched on kill. |
+| `FOK` | Fill the **entire** quantity immediately or do nothing: no partial fills, book left untouched on kill. |
 | `POST_ONLY` | Maker-only: rejected (nothing rests, no trades) if it would cross/take liquidity; otherwise rests. |
 
 ## Technical highlights
 
-- **Correct price-time priority** — `std::map` gives sorted price levels, `std::list` gives FIFO
+- **Correct price-time priority**: `std::map` gives sorted price levels, `std::list` gives FIFO
   within each level, matching how exchange order books actually work.
-- **Partial fill handling** — incoming orders match across multiple price levels; resting orders
+- **Partial fill handling**: incoming orders match across multiple price levels; resting orders
   track `remaining_quantity` independently.
-- **O(1) order lookup for cancel** — a `std::unordered_map` indexes order ID → (side, price) so
+- **O(1) order lookup for cancel**: a `std::unordered_map` indexes order ID → (side, price) so
   cancellation does not scan the book.
-- **RAII / no raw pointers** — no manual `new`/`delete`; allocations stay inside STL containers.
-- **Const-correct API** — read-only methods (`get_best_bid`, `get_depth`, …) are `const`.
+- **RAII / no raw pointers**: no manual `new`/`delete`; allocations stay inside STL containers.
+- **Const-correct API**: read-only methods (`get_best_bid`, `get_depth`, …) are `const`.
 
 ## Tech stack
 
-- **C++17** — core matching engine (STL: `std::map`, `std::list`, `std::chrono`)
-- **CMake** (≥ 3.16) — build system; GoogleTest pulled via `FetchContent`
-- **Python 3.10+** — visualization and market simulation
-- **matplotlib / NumPy** — charts and order-flow generation
+- **C++17**: core matching engine (STL: `std::map`, `std::list`, `std::chrono`)
+- **CMake** (≥ 3.16): build system; GoogleTest pulled via `FetchContent`
+- **Python 3.10+**: visualization and market simulation
+- **matplotlib / NumPy**: charts and order-flow generation
 
 ## Quick Start
 
@@ -135,7 +135,7 @@ cmake --build build
 ./build/order_book_demo
 ```
 
-Expected output (abridged — the demo places orders, matches a market buy, sweeps the book on a
+Expected output (abridged; the demo places orders, matches a market buy, sweeps the book on a
 crossing limit, cancels, then sweeps all bids):
 
 ```
@@ -165,7 +165,7 @@ crossing limit, cancels, then sweeps all bids):
 ```
 
 The `cmake --build build` above also compiles the **pybind11 extension** into
-`python/orderbook/_orderbook.*.so` (via FetchContent — no pip/system install of pybind11 needed),
+`python/orderbook/_orderbook.*.so` (via FetchContent, no pip/system install of pybind11 needed),
 so `import orderbook` works immediately:
 
 ```python
@@ -200,17 +200,17 @@ python python/simulator.py --orders 500 --seed 42
 python python/simulator.py --orders 500 --seed 42 --plot out/
 ```
 
-`simulator.py` no longer matches orders in Python — it submits the generated
+`simulator.py` no longer matches orders in Python; it submits the generated
 flow to `orderbook.OrderBook.add_order` and reads fills/depth/spread straight
 off the C++ engine, then hands that real state to `visualizer.py`. (Requires the
 compiled extension; build it in step 1 first.)
 
-### ABIDES-lite — discrete-event latency clock + agent simulation
+### ABIDES-lite: discrete-event latency clock + agent simulation
 
 `python/abides_lite.py` adds an **agent-based, discrete-event simulation** on top of the same C++
 engine. Unlike `simulator.py` (which replays a fixed flow in submission order), the kernel here owns
 a **simulated clock** and processes events from a timestamp-ordered queue. Each agent has a one-way
-**agent→exchange latency**, so an order's *arrival* time at the book is `decision_time + latency` —
+**agent→exchange latency**, so an order's *arrival* time at the book is `decision_time + latency`,
 i.e. order arrival order reflects **latency, not submission order**. This is the one capability that
 distinguishes a matching-engine *simulator* (ABIDES) from a bare matching engine.
 
@@ -221,23 +221,23 @@ python python/abides_lite.py --steps 4000 --seed 42
 python python/abides_lite.py --noise 10 --makers 3 --ref-price 100 --seed 7
 ```
 
-A sample summary line reports `latency reorderings: N arrivals landed out of decision order` — direct
+A sample summary line reports `latency reorderings: N arrivals landed out of decision order`, direct
 evidence the latency clock reordered the flow (with all latencies equal that count is 0; with a spread
 of latencies it is large). Pieces:
 
-- **`SimulationKernel`** — min-heap event queue keyed by integer-nanosecond sim time; processes
+- **`SimulationKernel`**: min-heap event queue keyed by integer-nanosecond sim time; processes
   `WAKEUP` (an agent thinks), `ARRIVAL` (an order reaches the book) and `CANCEL` (a cancel reaches the
   book, also latency-delayed) events strictly in time order, breaking ties FIFO by insertion sequence
-  (so a fixed seed is fully reproducible). It never matches — every arrival is submitted to the real
+  (so a fixed seed is fully reproducible). It never matches: every arrival is submitted to the real
   `OrderBook` and the engine's fills are recorded. It also maintains an **L3 event tape**
   (`TapeRecord`: `ORDER`/`TRADE`/`CANCEL` with taker/maker agent ids), per-agent **fill attribution**
   (`on_fill`/`on_order_accepted`/`on_cancel_result` hooks + `KernelResult.agent_inventory`).
-- **`NoiseAgent`** — a zero-intelligence random trader (ABIDES' "ZI" archetype).
-- **`MarketMakerAgent`** — quotes a symmetric `POST_ONLY` bid/ask around the engine's live mid.
-- **`AvellanedaStoikovAgent`** — a finite-horizon Avellaneda-Stoikov inventory-aware maker: reservation
+- **`NoiseAgent`**: a zero-intelligence random trader (ABIDES' "ZI" archetype).
+- **`MarketMakerAgent`**: quotes a symmetric `POST_ONLY` bid/ask around the engine's live mid.
+- **`AvellanedaStoikovAgent`**: a finite-horizon Avellaneda-Stoikov inventory-aware maker: reservation
   price `r = mid − q·γ·σ²·τ`, half-spread `δ = γσ²τ/2 + ln(1+γ/k)/γ`. `γ` and `k` are **user-supplied**
   (we do **not** auto-fit `k`); `σ` is estimated online from observed mids. It posts `POST_ONLY`
-  quotes, cancels stale quotes before re-quoting, and tracks inventory from **real fills** — the A-S
+  quotes, cancels stale quotes before re-quoting, and tracks inventory from **real fills**: the A-S
   formulas only *place* the quotes; whether they fill is decided by the real matching engine.
 
 ```bash
@@ -247,17 +247,17 @@ python python/abides_lite.py --compare-mm --steps 4000 --seed 42
 #    the naive maker accumulates a large directional position.
 ```
 
-**Microstructure features** — `python/orderbook/features.py` derives the standard LOB signals straight
+**Microstructure features**: `python/orderbook/features.py` derives the standard LOB signals straight
 off the live engine (all None-safe on empty/one-sided books, never raise): `quoted_spread`,
 `mid_price`, `microprice` (size-weighted mid), `volume_imbalance` (top-1 and top-k `(B−A)/(B+A)`),
 `depth_profile` (cumulative qty per side) and a one-call `snapshot`.
 
-**Honesty vs ABIDES / mbt-gym:** this is a *lite* model — no ITCH/OUCH wire protocol, no exchange-agent
+**Honesty vs ABIDES / mbt-gym:** this is a *lite* model: no ITCH/OUCH wire protocol, no exchange-agent
 message bus, no per-agent computation-time accounting, no geography, and no thousands-of-agents scale.
-Avellaneda-Stoikov **now exists** as a quoting *agent*, but — unlike mbt-gym and the A-S paper — it adds
+Avellaneda-Stoikov **now exists** as a quoting *agent*, but, unlike mbt-gym and the A-S paper, it adds
 **no** stochastic-intensity fill model: every fill (for every agent) comes **only** from the real C++
-matching engine. It models the core ABIDES capability — a discrete-event clock with agent→exchange
-latency driving real LOB matching — plus an inventory-aware maker and microstructure feature layer.
+matching engine. It models the core ABIDES capability (a discrete-event clock with agent→exchange
+latency driving real LOB matching) plus an inventory-aware maker and microstructure feature layer.
 
 ### 3. Run the tests
 
@@ -278,7 +278,7 @@ around a drifting mid, identical tick/quantity ladders): a **native C++** one th
 matching path, and a **Python** one that drives the engine through the pybind11 binding. Comparing
 them shows the per-call binding overhead.
 
-#### Native C++ (pure matching path — no Python, no binding)
+#### Native C++ (pure matching path, no Python, no binding)
 
 `benchmarks/bench.cpp` (CMake target `order_book_bench`) pre-generates the order flow in C++, then
 times `OrderBook::add_order` in a tight loop with `std::chrono::steady_clock`. Flow generation is
@@ -312,7 +312,7 @@ python benchmarks/bench.py --orders 2000000 --repeat 5
 ```
 
 Measured on the **same Apple M2 Pro (arm64, macOS 26.5), Python 3.12**, 500,000 orders/run, seed 7
-(these numbers **include** the Python→C++ call overhead — the matching path itself is the native
+(these numbers **include** the Python→C++ call overhead; the matching path itself is the native
 number above):
 
 | Metric | Value |
@@ -324,9 +324,9 @@ number above):
 | Trades produced | 466,518 on 500,000 orders |
 
 The native engine is **~42× faster** than the binding-driven path (≈7.79M vs ≈186k orders/sec; p50
-84 ns vs 4.8 µs) — i.e. for this workload the pybind11 call/marshalling cost dominates, and the pure
+84 ns vs 4.8 µs), i.e. for this workload the pybind11 call/marshalling cost dominates, and the pure
 matching loop is far cheaper than the Python-binding numbers suggest. (Trade counts differ by ~400
-because the two harnesses use different RNGs — `std::mt19937` vs CPython's Mersenne — for the same
+because the two harnesses use different RNGs, `std::mt19937` vs CPython's Mersenne, for the same
 distribution; the workload shape is identical.)
 
 ## Usage (C++)
@@ -361,26 +361,26 @@ include LOB matching plus latency modeling.
 | | **This project** | [**ABIDES**](https://github.com/abides-sim/abides) | [**mbt-gym**](https://github.com/JJJerome/mbt_gym) |
 |---|---|---|---|
 | Core idea | Deterministic price-time-priority matching engine | Discrete-event, multi-agent market simulator | Model-based LOB trading as an RL gym |
-| Real order matching | **Yes** — best-price-first, FIFO-in-level, partial fills | **Yes** — order-matching engine resolves crossing orders | **No** — fills come from stochastic intensity models (Avellaneda-Stoikov style) |
-| Latency modeling | **Partial** — an "ABIDES-lite" discrete-event kernel applies a per-agent agent→exchange latency so arrival order ≠ submission order (no network topology/geography) | **Yes** — discrete-event simulation models agent/network latency | Stochastic latency in the control model, not a network sim |
-| Background/trading agents | **Partial** — a small agent layer (zero-intelligence noise trader, a naive market maker, and a finite-horizon **Avellaneda-Stoikov** inventory-aware maker) emits flow into the real engine; not ABIDES-scale | **Yes** — populations of interacting background agents | Agents are RL policies / an adversary, not a LOB crowd |
-| Avellaneda-Stoikov maker | **Yes** — A-S used to *quote* (reservation price + inventory skew); fills come from the **real** engine, not a fill-intensity model | Implementable as an agent | **Yes** — the canonical model-based A-S (stochastic fill intensity) |
-| Microstructure features | **Yes** — micro-price, top-k volume imbalance, cumulative depth profile, quoted spread (off the live book) | Via custom feature extractors | **Yes** — part of the observation space |
-| RL / gym interface | No | Yes (ABIDES-gym) | **Yes** — that's the point |
+| Real order matching | **Yes**: best-price-first, FIFO-in-level, partial fills | **Yes**: order-matching engine resolves crossing orders | **No**: fills come from stochastic intensity models (Avellaneda-Stoikov style) |
+| Latency modeling | **Partial**: an "ABIDES-lite" discrete-event kernel applies a per-agent agent→exchange latency so arrival order ≠ submission order (no network topology/geography) | **Yes**: discrete-event simulation models agent/network latency | Stochastic latency in the control model, not a network sim |
+| Background/trading agents | **Partial**: a small agent layer (zero-intelligence noise trader, a naive market maker, and a finite-horizon **Avellaneda-Stoikov** inventory-aware maker) emits flow into the real engine; not ABIDES-scale | **Yes**: populations of interacting background agents | Agents are RL policies / an adversary, not a LOB crowd |
+| Avellaneda-Stoikov maker | **Yes**: A-S used to *quote* (reservation price + inventory skew); fills come from the **real** engine, not a fill-intensity model | Implementable as an agent | **Yes**: the canonical model-based A-S (stochastic fill intensity) |
+| Microstructure features | **Yes**: micro-price, top-k volume imbalance, cumulative depth profile, quoted spread (off the live book) | Via custom feature extractors | **Yes**: part of the observation space |
+| RL / gym interface | No | Yes (ABIDES-gym) | **Yes**: that's the point |
 | Language | C++17 core + Python viz | Python | Python (NumPy/Numba, vectorized) |
 | Best for | Learning/teaching matching mechanics; a fast, exact LOB primitive | Realistic market-microstructure & latency experiments | Training RL market-making agents on a stochastic model |
 
-**What this project does well:** an honest, readable, deterministic matching engine — exactly the
+**What this project does well:** an honest, readable, deterministic matching engine, exactly the
 mechanics (price-time priority, partial fills, cancel/modify, multi-symbol routing) that the
 model-based tools abstract away.
 
 **What it intentionally doesn't do:** the optional `abides_lite.py` layer adds a discrete-event
-latency clock + a couple of background agents, but this is *not* ABIDES — no network topology, no
+latency clock + a couple of background agents, but this is *not* ABIDES: no network topology, no
 ITCH/OUCH message bus, no RL environment, no stochastic order-arrival/fill model, no agent populations
 at scale, and no exotic order types (see below).
 
 **Who it's for:** anyone who wants to *see* how a matching engine actually works, or needs a small,
-fast, exact LOB primitive to build on — rather than a research-grade agent-based or RL framework.
+fast, exact LOB primitive to build on, rather than a research-grade agent-based or RL framework.
 For ecosystem context, see [awesome-quant](https://github.com/wilsonfreitas/awesome-quant).
 
 ## Project structure

@@ -445,7 +445,7 @@ class TestProtectiveExits:
         from src.strategy import Strategy
 
         class BuyOnce(Strategy):
-            """Buy once early, never sell — the only exit is the protective stop."""
+            """Buy once early, never sell; the only exit is the protective stop."""
 
             def __init__(self):
                 self._done = False

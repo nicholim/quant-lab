@@ -7,7 +7,7 @@ from portfolio_optimization_engine.optimizer import PortfolioOptimizer
 
 @pytest.fixture(scope="module")
 def optimizer():
-    """Shared optimizer instance — downloads data once for all tests."""
+    """Shared optimizer instance: downloads data once for all tests."""
     opt = PortfolioOptimizer(["AAPL", "MSFT", "JPM"], "2021-01-01", "2023-01-01")
     opt.fetch_data()
     opt.calculate_returns()

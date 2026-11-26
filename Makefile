@@ -1,4 +1,4 @@
-# Makefile — one-command developer experience for the quant monorepo.
+# Makefile: one-command developer experience for the quant monorepo.
 #
 # Clone the repo and run any package with a single command, no per-package
 # incantations to memorize. Created by the DX tooling pass.
@@ -33,11 +33,11 @@ CPP_BUILD := $(ROOT)/cpp/order-book/build
 .DEFAULT_GOAL := help
 
 # ---------------------------------------------------------------------------
-# Help — self-documenting: any target with a `## comment` is listed.
+# Help (self-documenting): any target with a `## comment` is listed.
 # ---------------------------------------------------------------------------
 .PHONY: help
 help: ## Show this help (default target)
-	@echo "Quant monorepo — developer commands"
+	@echo "Quant monorepo: developer commands"
 	@echo ""
 	@echo "Usage: make <target>"
 	@echo ""
@@ -84,7 +84,7 @@ test-cpp: build-orderbook ## Build the C++ order book and run its ctest suite
 	ctest --test-dir "$(CPP_BUILD)" --output-on-failure
 
 # ---------------------------------------------------------------------------
-# Lint / format / typecheck — ruff + mypy, per-package (each has its own config).
+# Lint / format / typecheck: ruff + mypy, per-package (each has its own config).
 # ---------------------------------------------------------------------------
 .PHONY: lint
 lint: _check-venv ## Ruff lint across all Python packages
@@ -128,7 +128,7 @@ build-orderbook: ## CMake configure + build the C++ order book (Release)
 	cmake --build "$(CPP_BUILD)"
 
 # ---------------------------------------------------------------------------
-# Run targets — each launches the package's existing entry point.
+# Run targets: each launches the package's existing entry point.
 # (Entry points per AGENTS.md: options app.py, backtesting dashboard.py,
 #  portfolio api/app.py, market-data main.py, showcase apps/showcase-site.)
 # ---------------------------------------------------------------------------

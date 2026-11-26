@@ -7,7 +7,7 @@
 services:
   # ---- Backtesting dashboard (Dash / gunicorn) ----
   # In the monorepo the optimizer is co-located, so requirements.txt's
-  # `-e ../portfolio-optimization` resolves at build time — no git-URL needed.
+  # `-e ../portfolio-optimization` resolves at build time (no git-URL needed).
   - type: web
     name: backtesting-dashboard
     runtime: python
@@ -21,10 +21,10 @@ services:
       - key: PYTHON_VERSION
         value: "3.11.9"
       # The dashboard fetches OHLCV via yfinance, which is frequently
-      # rate-limited from cloud IPs — verified on Render: live fetch returns
+      # rate-limited from cloud IPs. Verified on Render: live fetch returns
       # degenerate data and the optimizer's SLSQP solver then fails with
       # "Inequality constraints incompatible", so the demo shows no results.
-      # ENABLED so the dashboard runs on the deterministic bundled fixture and
+      # ENABLED so the dashboard runs on the bundled fixture (real 2020-2024 prices) and
       # ALWAYS renders real results (see DEPLOY.md "Live market data / OFFLINE
       # flags"). Remove this to attempt live data once egress is reliable.
       - key: BACKTESTING_OFFLINE
@@ -83,15 +83,15 @@ services:
       # deterministic by construction. (The library/CLI still honor
       # PORTFOLIO_OFFLINE=1 for their own yfinance fetches; not relevant here.)
 
-  # ---- Market data ingestion daemon + Key Value cache — DISABLED on the free plan ----
+  # ---- Market data ingestion daemon + Key Value cache: DISABLED on the free plan ----
   # Render's FREE plan does not offer Background Workers or Key Value (Redis):
   # the Blueprint apply reports "service type is not available for this plan".
   # The market-data worker is a HEADLESS daemon with NO public web UI (the
   # showcase marks it liveDemo:false), so omitting it costs the visible demo
-  # nothing — the three Web Services above are the live demos.
+  # nothing. The three Web Services above are the live demos.
   #
   # TO RUN IT: upgrade to a paid Render plan and restore the `worker` +
-  # `keyvalue` service blocks from git history (they were present through commit
-  # cc3b530 — `git show cc3b530:render.yaml`). The worker defaults to
-  # STORAGE_BACKEND=duckdb, so it needs only the Key Value instance + disk; no
-  # external database is required.
+  # `keyvalue` service blocks from git history (removed in cb8cdf5:
+  # `git show cb8cdf5^:render.yaml`). That blueprint sets STORAGE_BACKEND=duckdb
+  # (the code default is "timescale"), so it needs only the Key Value instance +
+  # disk; no external database is required.

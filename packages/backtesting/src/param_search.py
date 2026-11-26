@@ -48,7 +48,7 @@ def grid_search(
 
     Returns:
         One row per combination: the parameter values plus sharpe, sortino,
-        total_return, max_drawdown, calmar, total_trades, and ``dsr`` — the
+        total_return, max_drawdown, calmar, total_trades, and ``dsr``, the
         Deflated Sharpe Ratio. DSR applies the multiple-testing correction the
         sweep needs: ``n_trials`` is the grid size and the deflation benchmark is
         the expected-max Sharpe across trials, using the sample variance of the

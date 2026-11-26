@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Portfolio-optimization FastAPI demo — minimal image for the compose demo stack.
+# Portfolio-optimization FastAPI demo: minimal image for the compose demo stack.
 # Build context is the repo ROOT.
 FROM python:3.11-slim
 

@@ -2,17 +2,17 @@
 
 This module generates a synthetic order flow and feeds it through the compiled
 C++ price-time-priority engine (the importable ``orderbook`` pybind11 module),
-collecting the engine's *actual* output — executed trades, the evolving spread,
+collecting the engine's *actual* output: executed trades, the evolving spread,
 and the live book depth (best bid/ask + depth ladders read straight off the
 engine). The result is genuine matching-engine state, NOT a re-implemented
 Python toy book.
 
 There are two pieces:
 
-* ``MarketSimulator`` — a deterministic order-flow *generator*. It only produces
+* ``MarketSimulator``: a deterministic order-flow *generator*. It only produces
   order descriptors (a mix of LIMIT/MARKET, both sides, prices around a drifting
   mid, optionally with IOC/FOK/POST_ONLY time-in-force). It does NO matching.
-* ``EngineSimulator`` — submits that flow through a real ``orderbook.OrderBook``
+* ``EngineSimulator``: submits that flow through a real ``orderbook.OrderBook``
   and returns a :class:`SimulationResult` carrying the real trades, the spread
   series, and a depth snapshot. This is the single source of truth for matching.
 
@@ -43,7 +43,7 @@ import orderbook as ob
 class SimulationResult:
     """Real engine output collected while replaying a flow through the C++ book.
 
-    Every field is read directly off the live ``OrderBook`` — no Python-side
+    Every field is read directly off the live ``OrderBook``. No Python-side
     matching. ``trades``/``bids``/``asks`` are plain dicts so the visualizer (and
     JSON export) need no knowledge of the binding types.
     """
@@ -148,7 +148,7 @@ class EngineSimulator:
     accumulating every fill the engine returns and sampling the live spread after
     each submission. The final depth ladders + best bid/ask are read straight off
     the engine, so the resulting :class:`SimulationResult` is the engine's actual
-    state — never a Python-side approximation.
+    state, never a Python-side approximation.
     """
 
     def __init__(self, symbol: str = "AAPL", depth_levels: int = 10):

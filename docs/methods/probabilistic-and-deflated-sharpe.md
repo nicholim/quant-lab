@@ -1,8 +1,8 @@
 # Probabilistic and Deflated Sharpe Ratios (and trade-level analytics)
 
 This note documents the statistical performance metrics implemented in the
-**shared** metrics module — `portfolio_optimization_engine.metrics`, imported by
-both the portfolio-optimization engine and the backtester — together with the
+**shared** metrics module (`portfolio_optimization_engine.metrics`, imported by
+both the portfolio-optimization engine and the backtester) together with the
 backtesting wrappers that feed them de-annualized, moment-aware inputs.
 
 The audience is a competent programmer who knows what a Sharpe ratio *is* but not
@@ -34,12 +34,12 @@ frequently produce a positive $\widehat{\mathrm{SR}}$ purely by chance. Quoting 
 point estimate with no measure of its dispersion is the financial equivalent of
 reporting a mean with no confidence interval. Lo (2002), *The Statistics of
 Sharpe Ratios*, works out this sampling distribution and shows that the error
-shrinks only as $\sqrt{n}$ — so short backtests carry large uncertainty.
+shrinks only as $\sqrt{n}$, so short backtests carry large uncertainty.
 
 **2. Non-normality inflates it.** The textbook standard error
 $\sigma_{\widehat{\mathrm{SR}}} \approx \sqrt{1/(n-1)}$ assumes i.i.d. Gaussian
 returns. Strategy returns are rarely Gaussian: they are often negatively skewed
-(many small wins, occasional large losses — e.g. short-volatility or carry
+(many small wins, occasional large losses; e.g. short-volatility or carry
 profiles) and fat-tailed (excess kurtosis). Mertens (2002) extended Lo's result
 to non-normal returns; the corrected standard error is *larger* when returns are
 negatively skewed and/or leptokurtic. A naive Sharpe ignoring this looks more
@@ -48,7 +48,7 @@ significant than the data warrant.
 **3. Selecting the best of many configurations biases it upward.** This is the
 deepest problem. When you grid-search $N$ parameter combinations and report the
 *maximum* Sharpe, you are reporting the maximum of $N$ noisy estimates. Even if
-every true Sharpe is zero, the sample maximum grows with $N$ — this is
+every true Sharpe is zero, the sample maximum grows with $N$; this is
 multiple-testing / selection bias, the statistical engine of *backtest
 overfitting*. Bailey, Borwein, López de Prado & Zhu (2014), *Pseudo-Mathematics
 and Financial Charlatanism*, make the point bluntly: with enough trials a
@@ -93,10 +93,10 @@ is precisely the Mertens (2002) / Lo (2002) standard error of the Sharpe
 estimator. Read the moment terms intuitively:
 
 - The leading $1$ is the Gaussian term; with $\gamma_3 = 0,\ \gamma_4 = 3$ the
-  denominator collapses to $\sqrt{1/(n-1)}$ — the i.i.d.-normal case.
+  denominator collapses to $\sqrt{1/(n-1)}$, the i.i.d.-normal case.
 - $-\gamma_3\,\widehat{\mathrm{SR}}$: with a *positive* Sharpe, **negative**
   skew ($\gamma_3 < 0$) makes this term positive, *enlarging* the standard error
-  and shrinking PSR. Negatively-skewed strategies are penalized — correctly.
+  and shrinking PSR. Negatively-skewed strategies are penalized, correctly.
 - $\tfrac{\gamma_4 - 1}{4}\,\widehat{\mathrm{SR}}^2$: fat tails ($\gamma_4 > 3$)
   enlarge the standard error too.
 
@@ -252,7 +252,7 @@ The returned DataFrame gains a `dsr` column. The deflation *benchmark*
 still uses that row's own SR, $n$, skew and kurtosis.
 
 **Honest caveat.** $V$ is the sample variance of the trial Sharpes, and on a
-**tiny grid** (a handful of combos) it is a noisy estimator — and the
+**tiny grid** (a handful of combos) it is a noisy estimator, and the
 $\mathbb{E}[\max]$ extreme-value approximation, plus the independence assumption
 behind it, is most trustworthy when $N$ is large and the trials are genuinely
 distinct. On small or highly-correlated grids treat the DSR as indicative rather
@@ -264,8 +264,8 @@ maximum Sharpe and saying nothing about how many trials produced it.
 ## Trade-level analytics
 
 The metrics above are computed from the equity-curve return series. The
-backtester also reports a block of standard practitioner trade statistics — the
-same family found in quantstats, pyfolio and backtrader — computed from a
+backtester also reports a block of standard practitioner trade statistics (the
+same family found in quantstats, pyfolio and backtrader) computed from a
 **signed-FIFO round-trip ledger** rather than the return path. The ledger is
 built in `PerformanceAnalytics._round_trips()` (and the P&L-only
 `_compute_round_trip_pnl()`): BUYs and SELLs are matched per symbol, first-in
@@ -277,15 +277,15 @@ P&L, entry/exit timestamps, entry/exit prices, side, and matched quantity.
 Let the realized round-trip P&Ls be $\{p_i\}$, with win rate $w = \#\{p_i>0\}/m$
 and loss rate $1-w$ over $m$ trips.
 
-- **Win rate** $w$ — fraction of round trips that were profitable.
+- **Win rate** $w$: fraction of round trips that were profitable.
   `win_rate()`. Tells you how *often* you are right, but says nothing about
-  magnitude — a high win rate with a few catastrophic losses is a losing system.
+  magnitude: a high win rate with a few catastrophic losses is a losing system.
 
-- **Average win / average loss** — mean of the positive P&Ls and mean of the
+- **Average win / average loss**: mean of the positive P&Ls and mean of the
   negative P&Ls (the latter reported as a negative number).
   `avg_win()`, `avg_loss()`. The magnitude side that win rate omits.
 
-- **Expectancy** — expected P&L per trip:
+- **Expectancy**: expected P&L per trip:
   $$
   \mathbb{E}[p] = \text{avg\_win}\cdot w + \text{avg\_loss}\cdot(1-w),
   $$
@@ -293,27 +293,27 @@ and loss rate $1-w$ over $m$ trips.
   expectancy is the minimum bar for a tradeable system; it fuses frequency and
   magnitude into one number.
 
-- **Payoff ratio** — $\text{avg\_win} / |\text{avg\_loss}|$. `payoff_ratio()`
+- **Payoff ratio**: $\text{avg\_win} / |\text{avg\_loss}|$. `payoff_ratio()`
   (returns $\infty$ if there are wins but no losses). How much a typical winner
   pays relative to a typical loser; a low win rate can still be profitable with a
   high payoff ratio (trend-following), and vice versa (mean-reversion).
 
-- **Profit factor** — gross profit over gross loss,
+- **Profit factor**: gross profit over gross loss,
   $\sum_{p_i>0} p_i \,/\, \lvert\sum_{p_i<0} p_i\rvert$. `profit_factor()`
   ($\infty$ if there are no losses). A portfolio-level health ratio; $>1$ means
   the wins outweigh the losses in aggregate.
 
-- **Average holding period** — mean of $(\text{exit\_ts} - \text{entry\_ts})$
+- **Average holding period**: mean of $(\text{exit\_ts} - \text{entry\_ts})$
   across trips, in days. `avg_holding_period()`. Characterizes the strategy's
   turnover and time horizon, and contextualizes capacity and transaction-cost
   drag.
 
-- **Exposure time** — fraction of equity-curve bars during which a position was
+- **Exposure time**: fraction of equity-curve bars during which a position was
   held. `exposure_time()`. A strategy that earns its return while in the market
   only 10% of the time has a very different risk profile from one fully invested
   throughout; it also bounds how much of the benchmark's risk you actually took.
 
-- **MAE / MFE** — Maximum Adverse Excursion and Maximum Favorable Excursion: for
+- **MAE / MFE** (Maximum Adverse Excursion and Maximum Favorable Excursion): for
   each trip, the **worst** and **best** unrealized (mark-to-market) P&L reached
   *during* the trade, before it closed. `mae_mfe()` returns a per-trip frame with
   `mae`, `mfe`, side and final `pnl`. Introduced by John Sweeney (*Campaign
@@ -339,7 +339,7 @@ unless a per-symbol close is supplied. `exposure_time` marks a bar "in market"
 when the equity value moved between bars (`|Δequity| > 1e-9`), which can
 misclassify a flat-but-drifting curve. `mae_mfe` walks the per-trip price window
 of the equity DataFrame, preferring a `close` column when present and otherwise
-falling back to the portfolio `equity` curve — so without per-symbol closes the
+falling back to the portfolio `equity` curve, so without per-symbol closes the
 excursions reflect portfolio marks rather than the individual instrument. Both
 are computed strictly post-hoc and never touch the hot event loop.
 

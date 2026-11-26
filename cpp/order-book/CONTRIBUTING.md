@@ -1,7 +1,7 @@
 # Contributing
 
-Thanks for your interest in improving the Order Book Simulator. This repo has two parts — a **C++17
-matching-engine core** and a **Python visualization/simulation layer** — and each has its own
+Thanks for your interest in improving the Order Book Simulator. This repo has two parts (a **C++17
+matching-engine core** and a **Python visualization/simulation layer**), and each has its own
 tooling. Please run both relevant pipelines before opening a PR.
 
 ## Prerequisites
@@ -12,10 +12,10 @@ tooling. Please run both relevant pipelines before opening a PR.
 
 ## Project layout
 
-- `include/`, `src/` — C++ core (`OrderBook`, `MatchingEngine`) and the `main.cpp` demo
-- `tests/test_order_book.cpp` — GoogleTest unit tests (run via `ctest`)
-- `python/` — `visualizer.py` (matplotlib) and `simulator.py` (order-flow generator)
-- `tests/test_orderbook.py`, `tests/test_python_viz.py` — pytest suite
+- `include/`, `src/`: C++ core (`OrderBook`, `MatchingEngine`) and the `main.cpp` demo
+- `tests/test_order_book.cpp`: GoogleTest unit tests (run via `ctest`)
+- `python/`: `visualizer.py` (matplotlib) and `simulator.py` (order-flow generator)
+- `tests/test_orderbook.py`, `tests/test_python_viz.py`: pytest suite
 
 ## C++ workflow
 
@@ -26,7 +26,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-GoogleTest is fetched automatically via CMake `FetchContent` on the first configure — no system
+GoogleTest is fetched automatically via CMake `FetchContent` on the first configure, no system
 install required.
 
 ### Test (GoogleTest via ctest)

@@ -353,7 +353,7 @@ def _load_returns_from_sidebar() -> tuple[pd.DataFrame, str]:
         kind = st.sidebar.radio("CSV contains", ["Daily returns", "Prices"], horizontal=True)
         if up is None:
             st.sidebar.info("Upload a CSV, or the sample is used until you do.")
-            return returns_from_prices(sample_prices()), "No file yet — showing the sample."
+            return returns_from_prices(sample_prices()), "No file yet, showing the sample."
         raw = pd.read_csv(up)
         frame = parse_returns_csv(raw)
         if kind == "Prices":
@@ -367,15 +367,15 @@ def _load_returns_from_sidebar() -> tuple[pd.DataFrame, str]:
     tickers = [t.strip().upper() for t in raw_tickers.replace(",", " ").split() if t.strip()]
     if len(tickers) < 2:
         st.sidebar.warning("Enter at least 2 tickers; showing the sample meanwhile.")
-        return returns_from_prices(sample_prices()), "Need >= 2 tickers — showing the sample."
+        return returns_from_prices(sample_prices()), "Need >= 2 tickers, showing the sample."
     try:
         opt = PortfolioOptimizer(tickers, start, end)
         opt.fetch_data()
         opt.calculate_returns()
         return opt.returns, f"Fetched {len(tickers)} tickers live via yfinance."
     except (MarketDataError, ValueError) as exc:
-        st.sidebar.error(f"Live fetch failed — using the sample instead.\n\n{exc}")
-        return returns_from_prices(sample_prices()), "Live fetch failed — fell back to the sample."
+        st.sidebar.error(f"Live fetch failed, using the sample instead.\n\n{exc}")
+        return returns_from_prices(sample_prices()), "Live fetch failed, fell back to the sample."
 
 
 def _metric_cards(result: PortfolioResult) -> None:
@@ -485,7 +485,7 @@ def main() -> None:
     st.title("Portfolio Optimization Engine")
     st.caption(
         "Modern Portfolio Theory: efficient frontier, multi-objective optimization, "
-        "and Black-Litterman — driven entirely by the library's public API."
+        "and Black-Litterman, driven entirely by the library's public API."
     )
 
     returns, note = _load_returns_from_sidebar()
@@ -516,7 +516,9 @@ def main() -> None:
     )
     target_value: float | None = None
     if spec.target == "vol":
-        target_value = st.sidebar.slider("Target volatility", 0.05, 0.60, 0.20, 0.01)
+        # Default sits above the bundled sample's long-only min-vol (~21% over
+        # 2020-2024, which includes the 2020 crash) so the default run is feasible.
+        target_value = st.sidebar.slider("Target volatility", 0.05, 0.60, 0.25, 0.01)
     elif spec.target == "return":
         target_value = st.sidebar.slider("Target return", 0.02, 0.50, 0.15, 0.01)
     lookback = st.sidebar.slider(

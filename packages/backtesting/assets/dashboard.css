@@ -1,51 +1,30 @@
-/* Portfolio Lab — dark-sidebar quant dashboard.
-   Brand DNA shared with the showcase site (quant.nicholaslimarsha.com):
-   near-black ink, paper canvas, one signal-red accent, Hanken Grotesk + Spline
-   Sans Mono. Product register: dense, familiar, the tool disappears into the task.
-   Dash auto-loads every assets/*.css. No external framework dependency. */
+/* Portfolio Lab: optimize a portfolio, then walk-forward backtest it.
+   Same paper, ink and single red accent as the showcase (quant.nicholaslimarsha.com).
+   One type family (Hanken Grotesk) with tabular figures for every number.
+   Red marks only the primary action and the selected portfolio; green and red
+   in figures are semantic (gain or loss). Dash auto-loads every assets/*.css. */
 
 :root {
-  /* Ink + paper (matches the showcase neutral ramp) */
-  --ink:          #1d1f24;   /* primary text on light */
-  --ink-soft:     #565a63;   /* secondary text — ≥4.5:1 on paper */
-  --ink-faint:    #71757e;   /* tertiary labels */
-  --paper:        #f3f4f5;   /* content canvas */
-  --panel:        #ffffff;   /* chart/table surfaces */
+  --paper:       #f4f5f6;   /* canvas */
+  --panel:       #ffffff;   /* chart, table and sidebar surfaces */
+  --ink:         #1d1f24;   /* primary text */
+  --ink-2:       #4a4e57;   /* secondary text */
+  --ink-3:       #6b7079;   /* muted labels, at least 4.5:1 on paper */
+  --line:        #e3e5e8;   /* hairline */
+  --line-strong: #cdd1d6;   /* control borders */
+  --hover:       #f4f5f6;
 
-  /* Dark sidebar/header — near-black, neutral (not navy) */
-  --sidebar:      #16171b;
-  --sidebar-soft: #1f2127;
-  --sidebar-hover:#2a2d34;
-  --field-bg:     #0f1013;
-  --ctl-border:   #3a3e48;   /* visible input/control outline on dark */
-  /* Readable text on the dark sidebar */
-  --on-dark:      #eef1f5;   /* section headers / strong labels */
-  --on-dark-2:    #c3cad5;   /* field labels */
-  --on-dark-3:    #97a1b0;   /* hints — ≥4.5:1 on --sidebar */
+  --pos:         #1a7d4f;   /* gains */
+  --neg:         #c4361f;   /* losses and drawdown */
 
-  --line:         #e4e6e9;   /* hairline on light */
-  --line-dark:    #2c2e35;   /* hairline on dark */
+  --accent:      #c93a22;   /* primary action, selected portfolio */
+  --accent-deep: #b03019;
+  --focus:       rgba(29, 31, 36, 0.28);
 
-  /* Semantic data colors */
-  --pos:          #1f9d63;   /* calm green — gains */
-  --neg:          #cf3a22;   /* red — losses / drawdown */
-  --warn:         #d6a531;   /* amber — offline/sample dot only */
-
-  /* One brand accent: signal red (selection, focus, active, brand spark) */
-  --accent:       #cf3a22;
-  --accent-deep:  #b5301b;
-  --accent-soft:  rgba(207,58,34,.14);
-  --accent-line:  rgba(207,58,34,.42);
-
-  /* Primary action button = ink (a red button would read as danger) */
-  --btn:          #1d1f24;
-  --btn-hover:    #2f323a;
-
-  --radius:       9px;
-  --radius-sm:    6px;
-  --shadow-sm:    0 1px 2px rgba(20,22,28,.04);
-  --mono: "Spline Sans Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace;
+  --radius:      12px;
+  --radius-sm:   8px;
   --sans: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * { box-sizing: border-box; }
@@ -57,197 +36,154 @@ body {
   font-family: var(--sans);
   font-size: 15px;
   line-height: 1.55;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-::selection { background: var(--accent-soft); color: var(--ink); }
+::selection { background: rgba(201, 58, 34, 0.16); color: var(--ink); }
 
-/* ─── Header ──────────────────────────────────────────────────────────────── */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Header */
 
 .app-header {
+  height: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 26px;
-  height: 64px;
-  background: var(--sidebar);
-  color: #fff;
-  border-bottom: 1px solid var(--line-dark);
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  gap: 24px;
+  padding: 0 24px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
 }
 
 .app-header__brand {
   display: flex;
-  align-items: center;
-  gap: 13px;
-}
-
-.app-header__logo {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  display: block;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
 }
 
 .app-header__title {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: -.01em;
-  margin: 0;
-  color: #fff;
+  color: var(--ink);
+  white-space: nowrap;
 }
 
 .app-header__subtitle {
-  font-size: 13px;
-  color: rgba(255,255,255,.55);
-  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-header__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 .app-header__status {
-  font-size: 12.5px;
-  color: rgba(255,255,255,.72);
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 13px;
-  border: 1px solid var(--line-dark);
-  border-radius: 999px;
+  color: var(--ink-3);
+  cursor: help;
 }
 
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--pos);
-  display: inline-block;
-  box-shadow: 0 0 0 2px rgba(31,157,99,.25);
+.app-header__link {
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-strong);
+  transition: border-color 150ms var(--ease);
 }
 
-/* Sample-data mode (the deployed default): a calm neutral dot, not a green
-   "live" light and not an alarming amber warning. */
-.status-dot--sample {
-  background: #8b94a3;
-  box-shadow: 0 0 0 2px rgba(139,148,163,.22);
-}
+.app-header__link:hover { border-color: var(--ink); }
 
-/* ─── Layout ──────────────────────────────────────────────────────────────── */
+/* Shell */
 
 .app-shell {
   display: flex;
-  height: calc(100vh - 64px);
+  height: calc(100vh - 56px);
   overflow: hidden;
 }
 
-/* ─── Sidebar ─────────────────────────────────────────────────────────────── */
+/* Sidebar */
 
 .sidebar {
-  width: 276px;
-  flex: 0 0 276px;
-  background: var(--sidebar);
-  color: #e2e8f0;
+  width: 280px;
+  flex: 0 0 280px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--line-dark);
   overflow: hidden;
-}
-
-.sidebar__heading {
-  padding: 16px 20px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--on-dark);
-  border-bottom: 1px solid var(--line-dark);
-  flex-shrink: 0;
 }
 
 .sidebar__body {
-  padding: 8px 20px 10px;
+  padding: 4px 20px 20px;
   flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   scrollbar-width: thin;
-  scrollbar-color: var(--line-dark) transparent;
 }
-
-/* ─── Control groups — flat sections, not nested cards ────────────────────── */
 
 .control-group {
-  border: none;
-  background: transparent;
-  padding: 18px 0 4px;
-  border-top: 1px solid var(--line-dark);
-}
-
-.control-group:first-child {
-  border-top: none;
-  padding-top: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .control-group__legend {
-  display: block;
-  padding: 0;
-  margin-bottom: 15px;
   font-size: 13px;
-  letter-spacing: 0;
-  color: var(--on-dark);
   font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 12px;
 }
 
-.control-group__body {
-  padding: 0;
-}
-
-/* ─── Fields ──────────────────────────────────────────────────────────────── */
-
-.field { margin-bottom: 15px; }
-.field:last-child { margin-bottom: 2px; }
+.field { margin-bottom: 16px; }
+.field:last-child { margin-bottom: 0; }
 
 .field label {
   display: block;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--on-dark-2);
-  margin-bottom: 7px;
-  letter-spacing: 0;
+  font-weight: 500;
+  color: var(--ink-2);
+  margin-bottom: 6px;
 }
 
-/* Global hint class — works inside and outside .field */
 .hint {
   display: block;
-  font-size: 12px;
-  color: var(--on-dark-3);    /* ≥4.5:1 on --sidebar */
+  font-size: 12.5px;
+  color: var(--ink-3);
   line-height: 1.5;
-  margin-top: 7px;
+  margin: 6px 0 0;
 }
 
-/* ─── Inputs ──────────────────────────────────────────────────────────────── */
-/* Dash v4 wraps every dcc.Input in div.dash-input-container (its default style
-   is a WHITE box with a navy border). Style THAT wrapper as the field, and make
-   the inner <input> + the number steppers transparent so nothing peeks out. */
+/* Inputs (Dash v4 wraps dcc.Input in div.dash-input-container) */
 
 .field .dash-input-container {
   display: flex !important;
   align-items: stretch;
   width: 100%;
-  background: var(--field-bg) !important;
-  border: 1px solid var(--ctl-border) !important;
+  background: var(--panel) !important;
+  border: 1px solid var(--line-strong) !important;
   border-radius: var(--radius-sm) !important;
   overflow: hidden;
-  transition: border-color .14s, box-shadow .14s;
+  transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
 }
 
-.field .dash-input-container:hover {
-  border-color: #4a4f5a !important;
-}
+.field .dash-input-container:hover { border-color: #b4b9c0 !important; }
 
 .field .dash-input-container:focus-within {
-  border-color: var(--accent-line) !important;
-  box-shadow: 0 0 0 2.5px var(--accent-soft) !important;
+  border-color: var(--ink) !important;
+  box-shadow: 0 0 0 3px var(--focus) !important;
 }
 
 .field input.dash-input-element,
@@ -257,15 +193,14 @@ body {
   min-width: 0;
   border: none !important;
   background: transparent !important;
-  color: #f1f4f8 !important;
+  color: var(--ink) !important;
+  font-family: var(--sans) !important;
   font-size: 14px !important;
-  font-family: var(--mono) !important;
-  padding: 10px 12px !important;
+  font-variant-numeric: tabular-nums;
+  padding: 8px 12px !important;
   outline: none !important;
   -moz-appearance: textfield;
 }
-
-.field input.dash-input-element::placeholder { color: #6b7480; }
 
 .field input[type="number"]::-webkit-outer-spin-button,
 .field input[type="number"]::-webkit-inner-spin-button {
@@ -273,80 +208,72 @@ body {
   margin: 0;
 }
 
-/* Number-input +/- steppers: flat, inside the field, separated by a hairline */
 .field .dash-input-stepper {
   flex: 0 0 auto;
   width: 36px;
   border: none !important;
-  border-left: 1px solid var(--line-dark) !important;
+  border-left: 1px solid var(--line) !important;
   background: transparent !important;
-  color: var(--on-dark-3) !important;
-  font-size: 17px;
+  color: var(--ink-3) !important;
+  font-size: 16px;
   line-height: 1;
   cursor: pointer;
-  transition: background .12s, color .12s;
+  transition: background-color 150ms var(--ease), color 150ms var(--ease);
 }
 
 .field .dash-input-stepper:hover {
-  background: var(--sidebar-hover) !important;
-  color: #f1f4f8 !important;
+  background: var(--hover) !important;
+  color: var(--ink) !important;
 }
 
-.field .dash-input-stepper:active {
-  background: var(--accent-soft) !important;
-  color: var(--accent) !important;
-}
-
-/* ─── Dropdown (Dash v4 / Radix override) ─────────────────────────────────── */
+/* Dropdown (Dash v4) */
 
 .field .dash-dropdown-wrapper button.dash-dropdown {
-  background: var(--field-bg) !important;
-  border: 1px solid var(--ctl-border) !important;
-  border-radius: var(--radius-sm) !important;
-  color: #f1f4f8 !important;
-  font-size: 14px !important;
-  font-family: var(--mono) !important;
-  min-height: 40px !important;
-  padding: 0 12px !important;
-  cursor: pointer;
-  transition: border-color .14s, box-shadow .14s;
   width: 100%;
+  min-height: 38px !important;
+  padding: 0 12px !important;
+  background: var(--panel) !important;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: var(--radius-sm) !important;
+  color: var(--ink) !important;
+  font-family: var(--sans) !important;
+  font-size: 14px !important;
+  cursor: pointer;
+  transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
 }
 
-.field .dash-dropdown-wrapper button.dash-dropdown:hover {
-  border-color: #4a4f5a !important;
-}
+.field .dash-dropdown-wrapper button.dash-dropdown:hover { border-color: #b4b9c0 !important; }
 
 .field .dash-dropdown-wrapper button.dash-dropdown:focus,
 .field .dash-dropdown-wrapper button.dash-dropdown:focus-visible {
   outline: none !important;
-  border-color: var(--accent-line) !important;
-  box-shadow: 0 0 0 2.5px var(--accent-soft) !important;
+  border-color: var(--ink) !important;
+  box-shadow: 0 0 0 3px var(--focus) !important;
 }
 
-.field .dash-dropdown-wrapper .dash-dropdown-trigger-icon path {
-  stroke: #6b7280;
-}
+.field .dash-dropdown-wrapper .dash-dropdown-trigger-icon path { stroke: var(--ink-3); }
 
 .dash-dropdown-content {
-  background: var(--sidebar-soft) !important;
-  border: 1px solid var(--line-dark) !important;
+  background: var(--panel) !important;
+  border: 1px solid var(--line) !important;
   border-radius: var(--radius-sm) !important;
-  box-shadow: 0 8px 24px rgba(0,0,0,.4) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
   z-index: 200 !important;
   overflow: hidden;
 }
 
 .dash-options-list {
-  background: var(--sidebar-soft) !important;
-  padding: 4px 0 !important;
+  background: var(--panel) !important;
+  padding: 4px !important;
 }
 
 .dash-options-list-option {
   background: transparent !important;
-  color: #c4d0e0 !important;
-  font-size: 13px !important;
-  padding: 7px 12px !important;
+  color: var(--ink-2) !important;
+  font-family: var(--sans) !important;
+  font-size: 14px !important;
+  padding: 8px 10px !important;
+  border-radius: 6px;
   cursor: pointer;
   display: flex !important;
   align-items: center !important;
@@ -355,141 +282,150 @@ body {
 
 .dash-options-list-option:hover,
 .dash-options-list-option:focus {
-  background: var(--sidebar-hover) !important;
-  color: #eef2f7 !important;
+  background: var(--hover) !important;
+  color: var(--ink) !important;
 }
 
 .dash-options-list-option.selected {
-  background: var(--accent-soft) !important;
-  color: #f0a08e !important;
+  background: var(--hover) !important;
+  color: var(--ink) !important;
+  font-weight: 500;
 }
 
-.dash-dropdown-options .dash-options-list-option-checkbox {
-  display: none !important;
-}
+.dash-dropdown-options .dash-options-list-option-checkbox { display: none !important; }
 
-.dash-dropdown-options .dash-options-list-option-text {
-  font-family: var(--mono);
-  font-size: 13px;
-}
-
-/* ─── Checklist (shares option-list classes with dropdown) ────────────────── */
+/* Checklist */
 
 .field .dash-checklist { padding: 2px 0; }
 
-.field .dash-checklist .dash-options-list-option {
-  background: transparent !important;
-  color: #c4d0e0 !important;
-  font-size: 13.5px !important;
-  padding: 4px 0 !important;
-  gap: 7px;
-}
-
-.field .dash-checklist .dash-options-list-option:hover {
-  background: transparent !important;
-  color: #eef2f7 !important;
-}
-
-.field .dash-checklist .dash-options-list-option-text {
-  font-family: var(--sans) !important;
-  font-size: 13.5px !important;
-  color: inherit;
-}
-
-.field .dash-checklist .dash-options-list-option-checkbox {
-  display: inline-block !important;
-  accent-color: var(--accent);
-  width: 14px;
-  height: 14px;
-  cursor: pointer;
-}
-
+.field .dash-checklist .dash-options-list-option,
 .field .dash-checklist label {
-  font-size: 13.5px !important;
-  color: #c4d0e0 !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  font-size: 14px !important;
+  padding: 4px 0 !important;
   cursor: pointer;
 }
 
+.field .dash-checklist .dash-options-list-option-checkbox,
 .field .dash-checklist input[type="checkbox"] {
-  accent-color: var(--accent);
+  display: inline-block !important;
+  accent-color: var(--ink);
+  width: 16px;
+  height: 16px;
   cursor: pointer;
 }
 
-/* ─── Run button ──────────────────────────────────────────────────────────── */
+/* Run button and status */
 
 .btn-run {
   width: 100%;
-  padding: 12px;
+  height: 40px;
+  margin-top: 20px;
+  flex-shrink: 0;
   background: var(--accent);
   color: #fff;
   border: none;
-  border-radius: var(--radius);
-  font-size: 14.5px;
-  font-weight: 600;
-  letter-spacing: .01em;
+  border-radius: var(--radius-sm);
   font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background .14s, transform .05s;
-  margin-top: 6px;
+  transition: background-color 150ms var(--ease), transform 120ms var(--ease);
 }
 
 .btn-run:hover  { background: var(--accent-deep); }
-.btn-run:active { transform: translateY(1px); }
-.btn-run:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(255,255,255,.16), 0 0 0 5px var(--accent-soft);
-}
-
-/* ─── Status line ─────────────────────────────────────────────────────────── */
+.btn-run:active { transform: scale(0.98); }
 
 .status-line {
-  padding: 13px 20px 16px;
-  font-size: 12px;
-  color: var(--on-dark-3);
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--ink-3);
   line-height: 1.5;
-  font-family: var(--mono);
-  border-top: 1px solid var(--line-dark);
-  flex-shrink: 0;
 }
 
-/* ─── Main content ────────────────────────────────────────────────────────── */
+/* Content */
 
 .content {
   flex: 1;
-  padding: 22px 26px;
   min-width: 0;
+  padding: 32px;
   overflow-y: auto;
 }
 
-/* ─── Alerts ──────────────────────────────────────────────────────────────── */
+.content > * { max-width: 1280px; }
+
+.run-heading { margin-bottom: 24px; }
+
+.run-heading__title {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 0;
+}
+
+.run-heading__subtitle {
+  font-size: 15px;
+  color: var(--ink-3);
+  margin: 4px 0 0;
+}
+
+.results__row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  margin-bottom: 16px;
+}
+
+.results__row > .panel { margin-bottom: 0; }
+
+/* Side column fills the row height; its last panel absorbs any slack so the
+   row reads as one block with no empty band under the shorter column. */
+.results__side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.results__side > div { display: flex; flex-direction: column; }
+.results__side > div:last-child { flex: 1; }
+.results__side .panel { margin-bottom: 0; flex: 1; }
+
+@media (max-width: 1100px) {
+  .results__row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Alerts */
 
 .alert {
-  padding: 11px 15px;
-  border-radius: var(--radius);
-  font-size: 13px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
   margin-bottom: 16px;
   border: 1px solid transparent;
   line-height: 1.5;
 }
 
 .alert--error {
-  background: #fdf1ee;
+  background: #fdf2ef;
   color: #8a2412;
-  border-color: #f3c9bf;
+  border-color: #f1cfc6;
 }
 
 .alert--info {
-  background: #f4f5f6;
-  color: #3a3d44;
+  background: var(--panel);
+  color: var(--ink-2);
   border-color: var(--line);
 }
 
-/* ─── Empty states ────────────────────────────────────────────────────────── */
+/* Empty states */
 
 .empty-state {
-  text-align: left;
-  padding: 32px 4px;
-  color: var(--ink-soft);
+  padding: 24px 0;
+  color: var(--ink-2);
   font-size: 14px;
   line-height: 1.6;
   max-width: 42ch;
@@ -499,179 +435,147 @@ body {
   color: var(--ink);
   margin: 0 0 8px;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .empty-state__steps {
   margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
+  padding-left: 20px;
+  color: var(--ink-2);
 }
 
-.empty-state__steps li {
-  position: relative;
-  padding: 6px 0 6px 28px;
-  counter-increment: step;
-  color: var(--ink-soft);
-  font-size: 13.5px;
-}
-
-.empty-state__steps li::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  top: 4px;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-deep);
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* ─── Metric cards ────────────────────────────────────────────────────────── */
+/* KPI strip */
 
 .metric-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 1px;
-  margin-bottom: 18px;
   background: var(--line);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
+  margin-bottom: 12px;
 }
 
 .metric-card {
   background: var(--panel);
-  padding: 16px 18px 17px;
+  padding: 20px;
 }
 
 .metric-card__label {
-  font-size: 12.5px;
-  letter-spacing: 0;
-  color: var(--ink-soft);
-  font-weight: 500;
+  font-size: 13px;
+  color: var(--ink-3);
   margin-bottom: 8px;
 }
 
 .metric-card__value {
-  font-size: 27px;
-  font-weight: 600;
-  font-family: var(--mono);
-  letter-spacing: -.02em;
-  color: var(--ink);
+  font-size: 28px;
+  font-weight: 500;
   line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 .metric-card__value--pos { color: var(--pos); }
 .metric-card__value--neg { color: var(--neg); }
 
-/* ─── Tables ──────────────────────────────────────────────────────────────── */
-
-.metric-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow: hidden;
-  font-size: 14px;
+.metric-card__note {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
 }
 
-.metric-table td {
-  padding: 11px 16px;
-  border-bottom: 1px solid var(--line);
+.metric-cards__note {
+  margin: 0 0 24px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-3);
 }
 
-.metric-table tr:last-child td { border-bottom: none; }
-.metric-table tr:hover td { background: #f7f8fa; }
-
-.metric-table td:first-child {
-  color: var(--ink-soft);
-  width: 55%;
-}
-
-.metric-table td:last-child {
-  text-align: right;
-  font-family: var(--mono);
-  font-weight: 500;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ─── Panels ──────────────────────────────────────────────────────────────── */
+/* Panels */
 
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 16px;
-  margin-bottom: 14px;
+  padding: 12px;
+  margin-bottom: 16px;
   overflow: hidden;
 }
 
+.panel--padded { padding: 20px; }
+
 .panel__title {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0;
+  font-size: 15px;
+  font-weight: 500;
   color: var(--ink);
-  margin: 0 0 8px;
+  margin: 0;
 }
 
-/* ─── Tabs (Dash v4 / Radix override) ─────────────────────────────────────── */
-
-/* dcc.Tabs renders div.tab-container > div.tab (+ .tab--selected). Restyle the
-   default boxy full-width toggle into a left-aligned underline tab bar.
-   !important is needed to beat Dash's bundled tab CSS + inline selected style. */
-.tab-container {
-  justify-content: flex-start !important;
-  gap: 4px;
-  border-bottom: 1px solid var(--line) !important;
-  margin-bottom: 4px;
+.panel__caption {
+  font-size: 13px;
+  color: var(--ink-3);
+  margin: 2px 0 12px;
 }
 
-.tab.dash-tab {
-  flex: 0 0 auto !important;
-  font-family: var(--sans) !important;
-  font-weight: 600 !important;
-  font-size: 14.5px !important;
-  color: var(--ink-faint) !important;
-  background: transparent !important;
-  border: none !important;
-  border-bottom: 2px solid transparent !important;
-  border-radius: 0 !important;
-  padding: 12px 18px !important;
-  margin-bottom: -1px !important;
-  transition: color .14s, border-color .14s;
+.panel > .panel__title + .metric-table { margin-top: 12px; }
+
+/* Weights list */
+
+.weights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.tab.dash-tab:hover {
-  color: var(--ink-soft) !important;
+.weights__row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
 }
 
-/* Active tab: red underline + ink text (replaces Dash's default purple) */
-.tab.tab--selected.dash-tab {
-  color: var(--ink) !important;
-  background: transparent !important;
-  border: none !important;
-  border-bottom: 2px solid var(--accent) !important;
+.weights__ticker { color: var(--ink); font-weight: 500; }
+
+.weights__track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
 }
 
-/* ─── Section label ───────────────────────────────────────────────────────── */
+.weights__bar {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ink);
+}
 
-.section-title {
-  font-size: 13.5px;
-  font-weight: 400;
-  color: var(--ink-soft);
-  margin: 16px 0 18px;
-  letter-spacing: 0;
-  text-transform: none;
+.weights__value { text-align: right; color: var(--ink); }
+
+.weights__row--zero .weights__ticker,
+.weights__row--zero .weights__value { color: var(--ink-3); font-weight: 400; }
+
+/* Tables */
+
+.metric-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.metric-table td {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.metric-table td:first-child { color: var(--ink-2); }
+
+.metric-table td:last-child {
+  text-align: right;
+  color: var(--ink);
+  font-weight: 500;
 }

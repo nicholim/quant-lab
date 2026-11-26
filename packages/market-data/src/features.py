@@ -3,22 +3,22 @@
 Pure, NaN-safe functions computing standard microstructure quantities from a
 single normalized :class:`~src.normalizer.BookUpdate` snapshot:
 
-* :func:`midprice` — ``(best_bid + best_ask) / 2``.
-* :func:`microprice` — size-weighted mid,
+* :func:`midprice`: ``(best_bid + best_ask) / 2``.
+* :func:`microprice`: size-weighted mid,
   ``(bid_size * ask_price + ask_size * bid_price) / (bid_size + ask_size)``.
-* :func:`quoted_spread` / :func:`quoted_spread_bps` — ``ask - bid`` absolute
+* :func:`quoted_spread` / :func:`quoted_spread_bps`: ``ask - bid`` absolute
   and in basis points of the mid.
-* :func:`cumulative_depth` — summed size across the top-N levels of one side.
-* :func:`depth_imbalance` — ``(B - A) / (B + A)`` over the top-N levels'
+* :func:`cumulative_depth`: summed size across the top-N levels of one side.
+* :func:`depth_imbalance`: ``(B - A) / (B + A)`` over the top-N levels'
   cumulative sizes (``levels=1`` is the classic top-of-book imbalance).
-* :func:`compute_book_features` — all of the above bundled into a
+* :func:`compute_book_features`: all of the above bundled into a
   :class:`BookFeatures` dataclass for caching/publishing.
 
 Every function returns ``None`` (rather than raising) on an empty or one-sided
-book, or when a denominator would be zero — feed hiccups must never kill the
+book, or when a denominator would be zero; feed hiccups must never kill the
 pipeline.
 
-SCOPE NOTE — snapshot-level only, NOT event-level OFI. These features are
+SCOPE NOTE: snapshot-level only, NOT event-level OFI. These features are
 computed from independent top-N snapshots. True order-flow imbalance in the
 Cont–Kukanov–Stoikov sense requires event-level add/cancel/trade attribution
 against an incrementally maintained book, which a 100 ms partial-depth
@@ -81,7 +81,7 @@ def midprice(book: BookUpdate) -> float | None:
 def microprice(book: BookUpdate) -> float | None:
     """Size-weighted mid at the top of book.
 
-    ``(bid_size * ask_price + ask_size * bid_price) / (bid_size + ask_size)`` —
+    ``(bid_size * ask_price + ask_size * bid_price) / (bid_size + ask_size)``,
     the imbalance-weighted midprice (more bid size pulls the value toward the
     ask). This is the snapshot size-weighted mid, NOT Stoikov's (2018)
     martingale-adjusted micro-price, which adds a learned correction term.
@@ -138,7 +138,7 @@ def depth_imbalance(book: BookUpdate, levels: int = 1) -> float | None:
     ``[-1, +1]``, or ``None`` for a one-sided/empty book or zero total depth.
 
     NOTE: this is a SNAPSHOT depth imbalance, not event-level order-flow
-    imbalance (OFI) — see the module docstring.
+    imbalance (OFI); see the module docstring.
     """
     if not book.bids or not book.asks:
         return None

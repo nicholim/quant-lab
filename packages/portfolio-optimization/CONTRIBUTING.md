@@ -1,7 +1,7 @@
 # Contributing
 
 Thanks for your interest in the Portfolio Optimization Engine. This is a small, readable Modern
-Portfolio Theory codebase — contributions that keep it that way (clear, well-tested, dependency-light)
+Portfolio Theory codebase; contributions that keep it that way (clear, well-tested, dependency-light)
 are very welcome.
 
 ## Dev setup
@@ -54,7 +54,7 @@ The sibling [`backtesting-framework`](../backtesting-framework) depends **one-wa
    `fetch_data()`). Keep these attribute names and the `optimize_*` / `PortfolioResult` signatures
    stable. The FastAPI demo (`api/app.py`) uses the same pattern.
 2. **`metrics.py` definitions.** Sharpe/Sortino/drawdown/CAGR are a shared source of truth with the
-   backtester. Changing a formula here changes results there — add/adjust the parity tests in
+   backtester. Changing a formula here changes results there. Add/adjust the parity tests in
    `tests/test_optimizer_edge.py` and call it out in your PR.
 
 If your change is purely additive (a new objective, a new constraint shape), prefer extending over

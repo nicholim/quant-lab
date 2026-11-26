@@ -2,8 +2,8 @@
 
 Pure functions operating on a pandas Series (or 1-D ndarray) of *periodic*
 (e.g. daily) returns. This module has no dependency on the optimizer and does no
-I/O, plotting, or network access, so it can be imported standalone — including by
-a separate backtest framework — via
+I/O, plotting, or network access, so it can be imported standalone, including by
+a separate backtest framework, via
 ``from portfolio_optimization_engine.metrics import compute_metrics``.
 
 Two conventions are used deliberately and documented per function:

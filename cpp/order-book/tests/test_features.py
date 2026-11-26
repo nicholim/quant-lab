@@ -9,7 +9,7 @@ import pytest
 
 pytest.importorskip(
     "orderbook",
-    reason="compiled _orderbook extension not built — run cmake --build build first",
+    reason="compiled _orderbook extension not built; run cmake --build build first",
 )
 
 import orderbook as ob  # noqa: E402

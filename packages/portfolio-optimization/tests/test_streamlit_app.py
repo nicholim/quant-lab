@@ -44,7 +44,8 @@ def test_run_objective_produces_valid_weights():
     rets = app.returns_from_prices(app.sample_prices())
     opt = app.build_optimizer(rets, 0.02)
     for key, spec in app.OBJECTIVES.items():
-        target = 0.20 if spec.target == "vol" else (0.10 if spec.target == "return" else None)
+        # 25% vol: above the 2020-2024 sample's long-only min-vol (~21%).
+        target = 0.25 if spec.target == "vol" else (0.10 if spec.target == "return" else None)
         res = app.run_objective(opt, key, target_value=target)
         w = np.asarray(res.weights)
         assert w.shape == (rets.shape[1],)

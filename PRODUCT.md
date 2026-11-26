@@ -6,7 +6,7 @@ product
 
 ## Users
 
-Quantitative analysts and portfolio managers running optimization and walk-forward backtests on equity portfolios. Used at a desktop in an analytical workflow — not a mobile/tablet surface.
+Quantitative analysts and portfolio managers running optimization and walk-forward backtests on equity portfolios. Used at a desktop in an analytical workflow, not a mobile/tablet surface.
 
 ## Product Purpose
 
@@ -14,7 +14,7 @@ Portfolio Lab combines a portfolio optimizer (efficient frontier, Sharpe/Sortino
 
 ## Brand Personality
 
-Precise, professional, minimal. The terminal-native fintech tool that respects the user's time.
+Exact, unhurried, proof-first. A research tool that shows its working and respects the user's time.
 
 ## Anti-references
 
@@ -24,10 +24,11 @@ Precise, professional, minimal. The terminal-native fintech tool that respects t
 
 ## Design Principles
 
-1. Data is the hero — chrome should disappear, numbers should stand out
-2. Dark sidebar, light canvas — controls recede, results breathe
-3. Monospace for numbers, system sans for labels — clear register separation
-4. Contrast before aesthetics — every text element earns its place at WCAG AA minimum
+1. Data is the hero: chrome should disappear, numbers should stand out
+2. Results first: the default analysis runs on load, and out-of-sample performance against SPY leads the page
+3. One sans family (Hanken Grotesk) with tabular figures, so numbers align without a monospace face
+4. Paper, ink and one red accent shared with the showcase; red marks only the primary action and the selected portfolio
+5. Contrast before aesthetics: every text element earns its place at WCAG AA minimum
 
 ## Accessibility & Inclusion
 

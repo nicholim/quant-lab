@@ -1,11 +1,11 @@
 """Tests for the opt-in analytics features.
 
-Feature 1 — trade-flow / VWAP bar enrichment (``ENABLE_BAR_FEATURES``):
+Feature 1: trade-flow / VWAP bar enrichment (``ENABLE_BAR_FEATURES``):
 exact buy/sell volume, flow imbalance, and VWAP accumulation in the
 normalizer; the pipeline publish/persist path; both storage backends'
 ``bar_features`` table; the CLI flag; and byte-parity of the default path.
 
-Feature 2 — snapshot-level L2 book features (rides the existing
+Feature 2: snapshot-level L2 book features (rides the existing
 ``ENABLE_DEPTH`` gate): exact-value math for midprice/microprice/spread/
 depth-imbalance on hand-built BookUpdates including empty and one-sided
 books; the cache methods; and the pipeline depth path.
@@ -65,7 +65,7 @@ class TestBookFeatureMath:
 
     def test_microprice_exact(self):
         # (bid_sz*ask_px + ask_sz*bid_px) / (bid_sz + ask_sz)
-        # = (1*102 + 3*100) / 4 = 402/4 = 100.5 — pulled toward the big ask.
+        # = (1*102 + 3*100) / 4 = 402/4 = 100.5, pulled toward the big ask.
         book = _book([(100.0, 1.0)], [(102.0, 3.0)])
         assert microprice(book) == pytest.approx(100.5)
 

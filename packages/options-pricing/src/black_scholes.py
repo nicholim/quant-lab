@@ -68,7 +68,7 @@ def delta(
     option_type: str = "call",
     q: float = 0.0,
 ) -> float:
-    """Option delta — sensitivity of price to spot."""
+    """Option delta: sensitivity of price to spot."""
     if T <= 0 or sigma <= 0:
         if option_type == "call":
             return 1.0 if S > K else (0.5 if S == K else 0.0)
@@ -81,7 +81,7 @@ def delta(
 
 
 def gamma(S: float, K: float, T: float, r: float, sigma: float, q: float = 0.0) -> float:
-    """Option gamma — rate of change of delta."""
+    """Option gamma: rate of change of delta."""
     if T <= 0 or sigma <= 0:
         return 0.0
     d1 = _d1(S, K, T, r, sigma, q)
@@ -97,7 +97,7 @@ def theta(
     option_type: str = "call",
     q: float = 0.0,
 ) -> float:
-    """Option theta — time decay (per calendar day)."""
+    """Option theta: time decay (per calendar day)."""
     if T <= 0 or sigma <= 0:
         return 0.0
     d1 = _d1(S, K, T, r, sigma, q)
@@ -121,7 +121,7 @@ def theta(
 
 
 def vega(S: float, K: float, T: float, r: float, sigma: float, q: float = 0.0) -> float:
-    """Option vega — sensitivity to volatility (per 1% move)."""
+    """Option vega: sensitivity to volatility (per 1% move)."""
     if T <= 0 or sigma <= 0:
         return 0.0
     d1 = _d1(S, K, T, r, sigma, q)
@@ -137,7 +137,7 @@ def rho(
     option_type: str = "call",
     q: float = 0.0,
 ) -> float:
-    """Option rho — sensitivity to interest rate (per 1% move)."""
+    """Option rho: sensitivity to interest rate (per 1% move)."""
     if T <= 0 or sigma <= 0:
         return 0.0
     d2 = _d2(S, K, T, r, sigma, q)
@@ -148,7 +148,7 @@ def rho(
 
 
 def vanna(S: float, K: float, T: float, r: float, sigma: float, q: float = 0.0) -> float:
-    """Option vanna — cross-sensitivity d(delta)/d(sigma) = d(vega)/d(spot).
+    """Option vanna: cross-sensitivity d(delta)/d(sigma) = d(vega)/d(spot).
 
     Closed-form second-order Greek; identical for calls and puts. Returned in
     raw units (per unit spot, per unit vol). Zero for an expired/zero-vol option.
@@ -161,7 +161,7 @@ def vanna(S: float, K: float, T: float, r: float, sigma: float, q: float = 0.0) 
 
 
 def volga(S: float, K: float, T: float, r: float, sigma: float, q: float = 0.0) -> float:
-    """Option volga (a.k.a. vomma) — d(vega)/d(sigma), the convexity in vol.
+    """Option volga (a.k.a. vomma): d(vega)/d(sigma), the convexity in vol.
 
     Closed-form second-order Greek; identical for calls and puts. Returned in
     raw units (per unit vol). Zero for an expired/zero-vol option.
@@ -183,7 +183,7 @@ def charm(
     option_type: str = "call",
     q: float = 0.0,
 ) -> float:
-    """Option charm — delta decay, the change in delta as calendar time passes.
+    """Option charm: delta decay, the change in delta as calendar time passes.
 
     Closed-form second-order Greek (per year of calendar time), using the
     standard convention ``charm = -d(delta)/dT`` where ``T`` is time-to-expiry.
@@ -255,7 +255,7 @@ def black_76_delta(
     sigma: float,
     option_type: str = "call",
 ) -> float:
-    """Black-76 delta — sensitivity of the option price to the forward price."""
+    """Black-76 delta: sensitivity of the option price to the forward price."""
     if T <= 0 or sigma <= 0:
         if option_type == "call":
             return 1.0 if F > K else (0.5 if F == K else 0.0)
@@ -269,7 +269,7 @@ def black_76_delta(
 
 
 def black_76_gamma(F: float, K: float, T: float, r: float, sigma: float) -> float:
-    """Black-76 gamma — rate of change of delta w.r.t. the forward price."""
+    """Black-76 gamma: rate of change of delta w.r.t. the forward price."""
     if T <= 0 or sigma <= 0:
         return 0.0
     disc = np.exp(-r * T)
@@ -278,7 +278,7 @@ def black_76_gamma(F: float, K: float, T: float, r: float, sigma: float) -> floa
 
 
 def black_76_vega(F: float, K: float, T: float, r: float, sigma: float) -> float:
-    """Black-76 vega — sensitivity to volatility (per 1% move)."""
+    """Black-76 vega: sensitivity to volatility (per 1% move)."""
     if T <= 0 or sigma <= 0:
         return 0.0
     disc = np.exp(-r * T)
@@ -307,7 +307,7 @@ def implied_volatility(
     # Validate market price against intrinsic bounds
     intrinsic = max(S - K, 0.0) if option_type == "call" else max(K - S, 0.0)
     if market_price < intrinsic - tol:
-        return None  # Below intrinsic — no valid IV
+        return None  # Below intrinsic: no valid IV
 
     sigma = 0.3  # initial guess
 

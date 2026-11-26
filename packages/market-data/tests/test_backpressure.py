@@ -2,7 +2,7 @@
 
 Policy under test:
 - Primary: when the buffer hits ``max_buffer_size`` the pipeline awaits an
-  inline flush (block / back-pressure the consumer) — lossless if the sink is
+  inline flush (block / back-pressure the consumer), lossless if the sink is
   healthy.
 - Last resort: if the sink is STILL unreachable after that flush (the failed
   flush re-added its batch), drop the oldest trades down to the cap to enforce

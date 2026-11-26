@@ -51,12 +51,12 @@ class OrderBookVisualizer:
         quantities = [t["quantity"] for t in trades]
 
         ax1.plot(times, prices, "o-", markersize=3, linewidth=1, color="steelblue")
-        ax1.set_title("Trade Tape — Price", fontsize=14)
+        ax1.set_title("Trade tape: price", fontsize=14)
         ax1.set_ylabel("Price")
         ax1.grid(True, alpha=0.3)
 
         ax2.bar(times, quantities, color="steelblue", alpha=0.7)
-        ax2.set_title("Trade Tape — Volume", fontsize=14)
+        ax2.set_title("Trade tape: volume", fontsize=14)
         ax2.set_xlabel("Trade #")
         ax2.set_ylabel("Quantity")
         ax2.grid(True, alpha=0.3)
@@ -85,7 +85,7 @@ class OrderBookVisualizer:
     def plot_simulation(cls, result, out_dir: str | None = None) -> None:
         """Render all three charts from a real-engine ``SimulationResult``.
 
-        ``result`` is the object returned by ``simulator.EngineSimulator.run`` —
+        ``result`` is the object returned by ``simulator.EngineSimulator.run``;
         its ``bids``/``asks``/``trades``/``spreads`` come straight off the C++
         matching engine, so these charts reflect ACTUAL engine state, not a
         Python toy book. When ``out_dir`` is given, each chart is saved there

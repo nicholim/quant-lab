@@ -57,14 +57,14 @@ int main() {
 
     print_book(engine.get_order_book("AAPL"));
 
-    // 3. Market buy order — should match against best ask
+    // 3. Market buy order: should match against best ask
     std::cout << "\n[3] Market BUY 80 shares...\n";
     auto trades = engine.submit_order(
         {next_id++, "AAPL", Side::BUY, OrderType::MARKET, 0, 80, 80});
     print_trades(trades);
     print_book(engine.get_order_book("AAPL"));
 
-    // 4. Limit sell that crosses the spread — partial fill
+    // 4. Limit sell that crosses the spread: partial fill
     std::cout << "\n[4] Limit SELL 200 @ $149.50 (crosses spread)...\n";
     trades = engine.submit_order(
         {next_id++, "AAPL", Side::SELL, OrderType::LIMIT, 149.50, 200, 200});
@@ -77,7 +77,7 @@ int main() {
     std::cout << "  Cancelled: " << (cancelled ? "yes" : "no") << "\n";
     print_book(engine.get_order_book("AAPL"));
 
-    // 6. Large market sell — sweeps multiple bid levels
+    // 6. Large market sell: sweeps multiple bid levels
     std::cout << "\n[6] Market SELL 300 shares (sweeps bids)...\n";
     trades = engine.submit_order(
         {next_id++, "AAPL", Side::SELL, OrderType::MARKET, 0, 300, 300});

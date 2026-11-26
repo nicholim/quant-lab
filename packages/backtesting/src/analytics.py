@@ -8,7 +8,7 @@ from portfolio_optimization_engine.metrics import (
 )
 from tabulate import tabulate
 
-# Trading days per year — the annualization convention used across the package.
+# Trading days per year: the annualization convention used across the package.
 PERIODS_PER_YEAR = 252
 
 
@@ -37,6 +37,8 @@ class PerformanceAnalytics:
         # (sell-to-open -> buy-to-cover) are matched. Default False preserves the
         # long-only matching exactly (a SELL with no open long is dropped).
         self.allow_short = allow_short
+        # Kept so callers (e.g. the dashboard) can plot / compare the benchmark.
+        self.benchmark_returns = benchmark_returns
         self.returns = self.equity["equity"].pct_change().dropna()
         self._pm = (
             compute_metrics(
@@ -121,7 +123,7 @@ class PerformanceAnalytics:
         """Match trades per symbol into round-trip P&L via FIFO lot accounting.
 
         Long-only (``allow_short`` False, the default): identical to the original
-        behavior — BUYs open lots, SELLs close them FIFO with
+        behavior; BUYs open lots, SELLs close them FIFO with
         ``(sell - entry) * qty``, and a SELL with no open long is dropped.
 
         With ``allow_short`` True the FIFO is fully signed: a trade in the same
@@ -343,7 +345,7 @@ class PerformanceAnalytics:
         For each closed round trip, scan the equity-curve price path between entry
         and exit timestamps and report the worst (MAE) and best (MFE) excursion of
         the position's mark-to-market relative to entry, expressed in P&L units
-        (signed by side). Computed post-hoc from the existing path — never in the
+        (signed by side). Computed post-hoc from the existing path, never in the
         event loop. Returns an empty frame when no usable timestamps/path exist.
         """
         trips = self._round_trips()

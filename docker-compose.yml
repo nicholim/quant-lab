@@ -1,4 +1,4 @@
-# docker-compose.yml — runnable quant stack for people who don't want to
+# docker-compose.yml: runnable quant stack for people who don't want to
 # install Python locally. Created by the DX tooling pass.
 #
 #   docker compose up --build        # build + start the whole stack
@@ -12,7 +12,7 @@
 #   6379  redis            cache (used by market-data)
 #   market-data is a background worker (no published port) writing to DuckDB.
 #
-# market-data uses STORAGE_BACKEND=duckdb so it needs NO external TimescaleDB —
+# market-data uses STORAGE_BACKEND=duckdb so it needs NO external TimescaleDB,
 # only the bundled Redis. Tick/bar data persists to a named volume.
 
 services:

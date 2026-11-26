@@ -268,7 +268,7 @@ def run_demo() -> None:
 
     # Strategy 3: MPT walk-forward rebalancing (calls the optimization engine).
     # Re-optimizes max-Sharpe weights monthly on a trailing 1-year window,
-    # executed net of slippage + commission — the canonical "does MPT survive
+    # executed net of slippage + commission. This is the canonical "does MPT survive
     # costs and drift?" experiment that neither repo can run alone.
     run_strategy(
         "MPT Rebalance (max-Sharpe, monthly)",
@@ -279,7 +279,7 @@ def run_demo() -> None:
         store=store,
     )
 
-    # Strategy 4: Cross-sectional momentum — monthly, hold the single strongest
+    # Strategy 4: Cross-sectional momentum. Monthly, hold the single strongest
     # trailing performer (top_k=1), ranked across the universe.
     run_strategy(
         "Cross-Sectional Momentum (top-1, monthly)",
